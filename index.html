@@ -76,7 +76,9 @@
 <div class="info-panel" id="info-panel"><div class="info-head"><h3 id="info-title">تفاصيل المبنى</h3><button class="close-btn" id="close-info">✕</button></div><div class="info-body" id="info-body"></div></div>
 <div class="modal-bg" id="modal-bg"><div class="modal"><h3 id="modal-title"></h3><div id="modal-content"></div><div class="modal-actions"><button class="secondary-btn" id="modal-cancel">إغلاق</button><button class="main-btn" id="modal-confirm">موافق</button></div></div></div>
 </div><footer class="toolbar"><button class="tool-main" id="build-toggle">🏗️ البناء والإدارة</button><button class="tool-secondary" id="cancel-tool">إلغاء الأداة</button><button class="tool-secondary" id="center-camera">🎯 مركزي</button><div class="dpad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div></footer></section>
+<script src="game-config.js"></script>
 <script>
+const GAME_CONFIG=window.MADINATY_CONFIG||{road:{maxCapacityLevel:4,vehiclesPerLevel:2,upgradeCostPerLevel:90,maxRouteCongestion:5,routeCongestionWeight:.55},transport:{capacity:{bus:42,minibus:18,tuktuk:3,taxi:4},operatingCost:{bus:18,minibus:12,tuktuk:5,taxi:10}},economy:{treasuryRescue:{minimumBalance:40,grant:260,cooldownDays:3,repayThreshold:500,repayRate:.15,maxDailyRepayment:80,reserveAfterRepayment:350}}};
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id), SAVE='madinaty_city_v5';
@@ -85,17 +87,32 @@ let W=1000,H=650,dpr=1,zoom=1,camera={x:0,y:0},state=null,activeTool=null,active
 const TILE_W=68,TILE_H=35;const HT=['house','villa','apartment','duplex','tower'];
 const colors=['#ffffff','#e53935','#1565c0','#ffca28','#111827','#16834a','#f57c00','#8e44ad','#00acc1','#111111','#f5a3b8','#7c4d2a'];
 const CATEGORIES=[
- {id:'roads',name:'الطرق والمواصلات',items:[['road','🛣️','طريق سيارات',2],['sidewalk','🚶','رصيف مشاة',1],['streetlight','💡','عمود إنارة',28],['car','🚗','سيارة',90],['bus','🚌','حافلة',220],['rail','🚆','قطعة سكة حديد',2],['station','🚉','محطة قطار',260],['train','🚆','قطار ركاب',430]]},
+ {id:'roads',name:'الطرق والمواصلات',items:[['road','🛣️','طريق سيارات',2],['sidewalk','🚶','رصيف مشاة',1],['streetlight','💡','عمود إنارة',28],['transportHQ','','وزارة النقل',650],['busstop','','موقف مواصلات',85],['busFactory','','مصنع أتوبيسات',520],['minibusFactory','','مصنع ميكروباصات',470],['tuktukFactory','','مصنع توك توك',390],['taxiFactory','','مصنع تاكسي',450],['car','🚗','سيارة',90],['bus','🚌','أتوبيس',220],['minibus','','ميكروباص',180],['tuktuk','','توك توك',110],['taxi','','تاكسي',150],['rail','🚆','قطعة سكة حديد',2],['station','🚉','محطة قطار',260],['train','🚆','قطار ركاب',430]]},
  {id:'homes',name:'السكن والعائلات',items:[['house','🏠','بيت وأسرة',150],['villa','🏡','منزل واسع',320],['apartment','🏢','عمارة سكنية',650]]},
  {id:'utilities',name:'الشركات والمرافق',items:[['power','⚡','محطة كهرباء',520],['solar','☀️','محطة طاقة شمسية',430],['water','💧','محطة مياه',420],['tank','🚰','خزان مياه',190],['gas','🔥','محطة غاز',390],['company','🏭','شركة إنتاج',480]]},
  {id:'safety',name:'الأمان والطوارئ',items:[['police','👮','قسم شرطة',330],['fire','🚒','محطة إطفاء',310],['ambulance','🚑','مركز إسعاف',240],['hospital','🏥','مستشفى',620],['barracks','🪖','قاعدة الجيش',520],['watch','🗼','برج مراقبة',180]]},
  {id:'public',name:'مبانٍ مهمة وخدمات',items:[['cityhall','🏛️','مبنى الحكومة',580],['school','🏫','مدرسة',390],['market','🛒','السوق',280],['granary','🌾','مخزن زراعي',230],['park','🌳','حديقة عامة',110],['airport','✈️','مطار',1250]]},
  {id:'farm',name:'الزراعة والحيوانات',items:[['farm','🌱','أرض زراعية',125],['cow','🐄','حظيرة أبقار',230],['sheep','🐑','حظيرة أغنام',210],['well','🪣','بئر ري',120]]},
+ {id:'food',name:'مصانع الغذاء',items:[['mill','','مطحن',360],['bakery','','مخبز',390],['dairy','','مصنع ألبان',420],['juiceFactory','','مصنع عصائر',430],['snackFactory','','مصنع مقرمشات',450],['sauceFactory','','مصنع صلصة',440],['meatFactory','','مصنع لحوم',520],['fishCannery','','مصنع تعليب أسماك',540]]},
+ {id:'fishing',name:'الميناء والصيد',items:[['harbor','','مرسى صيد',560],['fishCage','','قفص استزراع سمكي',65]]},
  {id:'commerce',name:'التجارة الخارجية',items:[['tradeoffice','🌍','مكتب التجارة الدولية',520],['customs','🛃','مكتب الجمارك',390]]}
 ];
-const META={hq:['مبنى القيادة','🏛️'],road:['طريق سيارات','🛣️'],sidewalk:['رصيف مشاة','🚶'],streetlight:['عمود إنارة','💡'],car:['سيارة','🚗'],bus:['حافلة','🚌'],rail:['سكة حديد','🚆'],station:['محطة قطار','🚉'],train:['قطار ركاب','🚆'],house:['بيت وأسرة','🏠'],villa:['منزل واسع','🏡'],apartment:['عمارة سكنية','🏢'],power:['محطة كهرباء','⚡'],solar:['محطة طاقة شمسية','☀️'],water:['محطة مياه','💧'],tank:['خزان مياه','🚰'],gas:['محطة غاز','🔥'],company:['شركة إنتاج','🏭'],police:['قسم شرطة','👮'],fire:['محطة إطفاء','🚒'],ambulance:['مركز إسعاف','🚑'],hospital:['مستشفى','🏥'],barracks:['قاعدة الجيش','🪖'],watch:['برج مراقبة','🗼'],cityhall:['مبنى الحكومة','🏛️'],school:['مدرسة','🏫'],market:['السوق','🛒'],granary:['مخزن زراعي','🌾'],park:['حديقة عامة','🌳'],airport:['مطار','✈️'],farm:['أرض زراعية','🌱'],cow:['حظيرة أبقار','🐄'],sheep:['حظيرة أغنام','🐑'],well:['بئر ري','🪣'],tradeoffice:['مكتب التجارة الدولية','🌍'],customs:['مكتب الجمارك','🛃']};
-const CROP={wheat:{name:'قمح',icon:'🌾',seed:3,price:12,time:34},corn:{name:'ذرة',icon:'🌽',seed:4,price:15,time:40},rice:{name:'أرز',icon:'🍚',seed:5,price:18,time:46},vegetable:{name:'خضراوات',icon:'🥬',seed:4,price:14,time:30}};
-const moneyFmt=n=>Math.floor(n).toLocaleString('en-US');const key=(x,y)=>`${Math.round(x)},${Math.round(y)}`;const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const META={signal:['إشارة مرور',''],transportHQ:['وزارة النقل',''],busstop:['موقف مواصلات',''],busFactory:['مصنع أتوبيسات',''],minibusFactory:['مصنع ميكروباصات',''],tuktukFactory:['مصنع توك توك',''],taxiFactory:['مصنع تاكسي',''],minibus:['ميكروباص',''],tuktuk:['توك توك',''],taxi:['تاكسي',''],mill:['مطحن',''],bakery:['مخبز',''],dairy:['مصنع ألبان',''],juiceFactory:['مصنع عصائر',''],snackFactory:['مصنع مقرمشات',''],sauceFactory:['مصنع صلصة',''],meatFactory:['مصنع لحوم',''],fishCannery:['مصنع تعليب أسماك',''],harbor:['مرسى صيد',''],fishCage:['قفص استزراع سمكي',''],hq:['مبنى القيادة','🏛️'],road:['طريق سيارات','🛣️'],sidewalk:['رصيف مشاة','🚶'],streetlight:['عمود إنارة','💡'],car:['سيارة','🚗'],bus:['حافلة','🚌'],rail:['سكة حديد','🚆'],station:['محطة قطار','🚉'],train:['قطار ركاب','🚆'],house:['بيت وأسرة','🏠'],villa:['منزل واسع','🏡'],apartment:['عمارة سكنية','🏢'],power:['محطة كهرباء','⚡'],solar:['محطة طاقة شمسية','☀️'],water:['محطة مياه','💧'],tank:['خزان مياه','🚰'],gas:['محطة غاز','🔥'],company:['شركة إنتاج','🏭'],police:['قسم شرطة','👮'],fire:['محطة إطفاء','🚒'],ambulance:['مركز إسعاف','🚑'],hospital:['مستشفى','🏥'],barracks:['قاعدة الجيش','🪖'],watch:['برج مراقبة','🗼'],cityhall:['مبنى الحكومة','🏛️'],school:['مدرسة','🏫'],market:['السوق','🛒'],granary:['مخزن زراعي','🌾'],park:['حديقة عامة','🌳'],airport:['مطار','✈️'],farm:['أرض زراعية','🌱'],cow:['حظيرة أبقار','🐄'],sheep:['حظيرة أغنام','🐑'],well:['بئر ري','🪣'],tradeoffice:['مكتب التجارة الدولية','🌍'],customs:['مكتب الجمارك','🛃']};
+const CROP={wheat:{name:'قمح',icon:'🌾',seed:3,price:12,time:GAME_CONFIG.farming?.cropGrowthTime?.wheat??34},corn:{name:'ذرة',icon:'🌽',seed:4,price:15,time:GAME_CONFIG.farming?.cropGrowthTime?.corn??40},rice:{name:'أرز',icon:'🍚',seed:5,price:18,time:GAME_CONFIG.farming?.cropGrowthTime?.rice??46},vegetable:{name:'خضراوات',icon:'🥬',seed:4,price:14,time:GAME_CONFIG.farming?.cropGrowthTime?.vegetable??30}};
+const FOOD_FACTORY_RECIPES={
+ mill:{name:'المطحن',inputs:{grain:8},output:'flour',amount:7,time:28,foodValue:0},
+ bakery:{name:'المخبز',inputs:{flour:5},output:'bread',amount:8,time:32,foodValue:1},
+ dairy:{name:'مصنع الألبان',inputs:{},livestock:{type:'cow',amount:0},output:'milk',amount:6,time:34,foodValue:1},
+ juiceFactory:{name:'مصنع العصائر',inputs:{vegetable:5},output:'juice',amount:7,time:30,foodValue:1},
+ snackFactory:{name:'مصنع المقرمشات',inputs:{corn:6},output:'snacks',amount:8,time:34,foodValue:1},
+ sauceFactory:{name:'مصنع الصلصة',inputs:{vegetable:4,grain:2},output:'sauce',amount:7,time:36,foodValue:1},
+ meatFactory:{name:'مصنع اللحوم',inputs:{},livestock:{type:'sheep',amount:1,consume:1},output:'meat',amount:6,time:42,foodValue:2},
+ fishCannery:{name:'مصنع تعليب الأسماك',inputs:{fish:5},output:'cannedFish',amount:7,time:40,foodValue:2}
+};
+const FOOD_GOODS=['flour','bread','milk','juice','snacks','sauce','meat','fish','cannedFish'];
+const FOOD_GOOD_NAMES={flour:'دقيق',bread:'خبز',milk:'ألبان',juice:'عصائر',snacks:'مقرمشات',sauce:'صلصة',meat:'لحوم',fish:'أسماك',cannedFish:'أسماك معلبة'};
+
+const moneyFmt=n=>Math.floor(n).toLocaleString('en-US');const key=(x,y)=>`${Math.round(x)},${Math.round(y)}`;const riverCenterAt=y=>-10+Math.round(Math.sin(y/5)*2.5);const isRiverCell=(x,y)=>Math.abs(Math.round(x)-riverCenterAt(Math.round(y)))<=2;const isRiverBankCell=(x,y)=>Math.abs(Math.abs(Math.round(x)-riverCenterAt(Math.round(y)))-3)<=1;const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
 function notify(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2500);}
 function snapshotFlag(){flagHistory.push(fctx.getImageData(0,0,flagCanvas.width,flagCanvas.height));if(flagHistory.length>20)flagHistory.shift();}
@@ -106,12 +123,12 @@ function flagPos(e){const r=flagCanvas.getBoundingClientRect();return {x:(e.clie
 flagCanvas.addEventListener('pointerdown',e=>{flagCanvas.setPointerCapture(e.pointerId);snapshotFlag();const p=flagPos(e);fctx.strokeStyle=flagColor;fctx.fillStyle=flagColor;fctx.lineWidth=35;fctx.lineCap='round';fctx.lineJoin='round';fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x+.1,p.y+.1);fctx.stroke();flagCanvas.dataset.drawing='1';});
 flagCanvas.addEventListener('pointermove',e=>{if(flagCanvas.dataset.drawing!=='1')return;const p=flagPos(e);fctx.lineTo(p.x,p.y);fctx.stroke();});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>flagCanvas.addEventListener(ev,()=>flagCanvas.dataset.drawing='0'));
 $('flag-undo').onclick=()=>{const d=flagHistory.pop();if(d)fctx.putImageData(d,0,0);};$('flag-clear').onclick=()=>{snapshotFlag();fctx.fillStyle='#fff';fctx.fillRect(0,0,flagCanvas.width,flagCanvas.height);};$('flag-border').onclick=()=>{flagBorder=!flagBorder;drawPattern('solid');};
-function newState(name,flag){return {version:6,cityName:name,flagData:flag,coins:4500,food:80,water:0,power:0,gas:0,wood:220,seeds:50,grain:0,corn:0,rice:0,vegetable:0,sellPrice:12,population:0,soldiers:0,day:1,seconds:0,level:1,tax:5,happiness:70,security:1,buildings:[{id:1,type:'hq',x:0,y:0,level:1}],roads:[],sidewalks:[],railways:[],people:[],vehicles:[],animals:[],nextId:2,lastDay:0,lastCompany:0,nextThreat:4,events:[],paused:false};}
+function newState(name,flag){return {version:6,cityName:name,flagData:flag,coins:4500,food:80,water:0,power:0,gas:0,wood:220,seeds:50,grain:0,corn:0,rice:0,vegetable:0,sellPrice:12,population:0,soldiers:0,day:1,seconds:0,level:1,tax:5,happiness:50,security:1,buildings:[{id:1,type:'hq',x:0,y:0,level:1}],roads:[],sidewalks:[],railways:[],people:[],vehicles:[],animals:[],nextId:2,lastDay:0,lastCompany:0,nextThreat:4,events:[],paused:false,simTime:0,transport:{fares:{bus:5,minibus:4,tuktuk:3,taxi:9},active:{bus:true,minibus:true,tuktuk:true,taxi:true},daily:{bus:0,minibus:0,tuktuk:0,taxi:0},passengers:{bus:0,minibus:0,tuktuk:0,taxi:0},routes:[],routeDraft:null},goods:{flour:0,bread:0,milk:0,juice:0,snacks:0,sauce:0,meat:0,fish:0,cannedFish:0},boats:[]};}
 $('go-setup').onclick=()=>{showScreen('setup');};$('back-intro').onclick=()=>showScreen('intro');
 $('found-city').onclick=()=>{const name=$('city-name').value.trim();if(!name){notify('اكتب اسم المدينة الأول.');return;}const data=flagCanvas.toDataURL('image/png');state=newState(name,data);camera={x:0,y:0};activeTool=null;selectedId=null;save();enterGame();};
 function enterGame(){showScreen('game');$('top-city-name').textContent=state.cityName;$('city-label').textContent=state.cityName;updateStats();resize();renderCatalogTabs();centerOnHQ();startLoop();notify(`مرحبًا بك في ${state.cityName}! مبنى القيادة هو بداية المنطقة الأولى.`);}
 function save(silent=true){if(!state)return;try{localStorage.setItem(SAVE,JSON.stringify(state));if(!silent)notify('تم حفظ مدينتك على هذا الجهاز.');}catch(e){notify('تعذر الحفظ؛ مساحة المتصفح قد تكون ممتلئة.');}}
-function load(){try{const raw=localStorage.getItem(SAVE);if(!raw)return false;const d=JSON.parse(raw);if(!d||![5,6].includes(d.version))return false;state=d;state.version=6;state.sidewalks=Array.isArray(state.sidewalks)?state.sidewalks:[];state.roads=Array.isArray(state.roads)?state.roads:[];state.railways=Array.isArray(state.railways)?state.railways:[];state.people=Array.isArray(state.people)?state.people:[];state.vehicles=Array.isArray(state.vehicles)?state.vehicles:[];state.happiness=Number.isFinite(state.happiness)?state.happiness:70;recomputeCity();camera={x:0,y:0};activeTool=null;selectedId=null;enterGame();save();return true;}catch(e){return false;}}
+function load(){try{const raw=localStorage.getItem(SAVE);if(!raw)return false;const d=JSON.parse(raw);if(!d||![5,6].includes(d.version))return false;state=d;state.version=6;state.sidewalks=Array.isArray(state.sidewalks)?state.sidewalks:[];state.roads=Array.isArray(state.roads)?state.roads:[];state.roads.forEach(r=>{r.lanes=Math.max(1,Math.min(GAME_CONFIG.road.maxCapacityLevel,Math.round(Number(r.lanes)||1)))});state.railways=Array.isArray(state.railways)?state.railways:[];state.people=Array.isArray(state.people)?state.people:[];state.vehicles=Array.isArray(state.vehicles)?state.vehicles:[];state.happiness=Number.isFinite(state.happiness)?state.happiness:50;state.simTime=Number.isFinite(state.simTime)?state.simTime:Math.max(0,((state.day||1)-1)*75+(state.seconds||0));state.transport=state.transport||{fares:{bus:5,minibus:4,tuktuk:3,taxi:9},active:{bus:true,minibus:true,tuktuk:true,taxi:true},daily:{},passengers:{}};state.transport.fares=Object.assign({bus:5,minibus:4,tuktuk:3,taxi:9},state.transport.fares||{});state.transport.active=Object.assign({bus:true,minibus:true,tuktuk:true,taxi:true},state.transport.active||{});state.transport.daily=state.transport.daily||{};state.transport.passengers=state.transport.passengers||{};state.transport.routes=Array.isArray(state.transport.routes)?state.transport.routes:[];state.transport.routeDraft=state.transport.routeDraft||null;state.goods=Object.assign({flour:0,bread:0,milk:0,juice:0,snacks:0,sauce:0,meat:0,fish:0,cannedFish:0},state.goods||{});state.boats=Array.isArray(state.boats)?state.boats:[];state.animals=Array.isArray(state.animals)?state.animals:[];state.transport.routes.forEach(r=>{r.stopIds=Array.isArray(r.stopIds)?r.stopIds:[];r.vehicleIds=Array.isArray(r.vehicleIds)?r.vehicleIds:[];r.waitingByStop=r.waitingByStop||{};r.todayPassengers=Number(r.todayPassengers)||0;r.todayRevenue=Number(r.todayRevenue)||0;});recomputeCity();camera={x:0,y:0};activeTool=null;selectedId=null;enterGame();save();return true;}catch(e){return false;}}
 $('save-btn').onclick=()=>save(false);$('policy-btn').onclick=openPolicies;
 function cityLevels(){
  const farms=state.buildings.filter(b=>b.type==='farm');
@@ -128,14 +145,282 @@ function cityLevels(){
 function updateLevels(){if(!state)return;const levels=cityLevels();for(const [key,v] of Object.entries(levels)){$(`${key}-level`).textContent=`المستوى ${v.rank}`;$(`${key}-progress`).style.width=v.score+'%';$(`${key}-detail`).textContent=v.detail;}}
 function updateStats(){if(!state)return;$('money-stat').textContent=moneyFmt(state.coins);$('food-stat').textContent=moneyFmt(state.food+state.grain+state.corn+state.rice+state.vegetable);$('population-stat').textContent=state.population;$('power-stat').textContent=state.power+'%';$('water-stat').textContent=state.water+'%';$('safety-stat').textContent=state.security;$('top-level').textContent=`مستوى المدينة ${state.level} · اليوم ${state.day}`;$('weather-label').textContent=state.day%5===0?'☁️ غيوم خفيفة':'☀️ نهار · جو صافٍ';updateLevels();}
 function count(type){return state.buildings.filter(b=>b.type===type).length;}function nearRoad(x,y,r=2){return state.roads.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<=r);}function nearSidewalk(x,y,r=2){return (state.sidewalks||[]).some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<=r);}function nearest(type,x,y){let arr=state.buildings.filter(b=>b.type===type);arr.sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}));return arr[0]||null;}
-function refreshUtilities(){let p=count('power')*100+count('solar')*65,w=count('water')*90+count('tank')*45+count('well')*20,g=count('gas')*75;let homes=state.buildings.filter(b=>HT.includes(b.type));let total=homes.reduce((n,b)=>n+(b.families||1),0);let connectedP=0,connectedW=0,connectedG=0;homes.forEach(b=>{if(state.buildings.some(s=>['power','solar'].includes(s.type)&&dist(s,b)<13))connectedP++;if(state.buildings.some(s=>['water','tank','well'].includes(s.type)&&dist(s,b)<13))connectedW++;if(state.buildings.some(s=>s.type==='gas'&&dist(s,b)<13))connectedG++;});const demand=Math.max(1,total*16);state.power=clamp(Math.round(Math.min(100,p/demand*100)*(homes.length?connectedP/homes.length:0)),0,100);state.water=clamp(Math.round(Math.min(100,w/demand*100)*(homes.length?connectedW/homes.length:0)),0,100);state.gas=clamp(Math.round(Math.min(100,g/Math.max(1,total*10)*100)*(homes.length?connectedG/homes.length:0)),0,100);}
-function recomputeCity(){refreshUtilities();const homes=state.buildings.filter(b=>HT.includes(b.type));const roadHomes=homes.filter(b=>nearRoad(b.x,b.y,3)||nearSidewalk(b.x,b.y,3)).length;const service=count('police')*2+count('hospital')+count('fire')+count('ambulance')+Math.floor(state.soldiers/4)+count('watch');state.security=clamp(1+Math.floor(service/2),1,10);state.happiness=clamp(Math.round(55+(homes.length?roadHomes/homes.length*15:0)+state.power*.12+state.water*.12+count('park')*2+count('school')*2-state.tax*.65-(state.food<5?18:0)),0,100);state.level=1+Math.floor((state.population+state.buildings.length*2+state.security*3)/18);}
+function refreshUtilities(){let p=count('power')*100+count('solar')*65,w=count('water')*90+count('tank')*45+count('well')*20,g=count('gas')*75;let homes=state.buildings.filter(b=>HT.includes(b.type));let total=homes.reduce((n,b)=>n+(b.families||1),0);let connectedP=0,connectedW=0,connectedG=0;homes.forEach(b=>{if(state.buildings.some(s=>['power','solar'].includes(s.type)&&roadDistanceBetweenPoints(s,b,1.75,13)<=13))connectedP++;if(state.buildings.some(s=>['water','tank','well'].includes(s.type)&&roadDistanceBetweenPoints(s,b,1.75,13)<=13))connectedW++;if(state.buildings.some(s=>s.type==='gas'&&roadDistanceBetweenPoints(s,b,1.75,13)<=13))connectedG++;});const demand=Math.max(1,total*16);state.power=clamp(Math.round(Math.min(100,p/demand*100)*(homes.length?connectedP/homes.length:0)),0,100);state.water=clamp(Math.round(Math.min(100,w/demand*100)*(homes.length?connectedW/homes.length:0)),0,100);state.gas=clamp(Math.round(Math.min(100,g/Math.max(1,total*10)*100)*(homes.length?connectedG/homes.length:0)),0,100);}
+function recomputeCity(){refreshUtilities();const homes=state.buildings.filter(b=>HT.includes(b.type));const roadHomes=homes.filter(b=>nearRoad(b.x,b.y,3)||nearSidewalk(b.x,b.y,3)).length;const service=count('police')*2+count('hospital')+count('fire')+count('ambulance')+Math.floor(state.soldiers/4)+count('watch');state.security=clamp(1+Math.floor(service/2),1,10);state.happiness=clamp(Math.round(50+(homes.length?roadHomes/homes.length*15:0)+state.power*.12+state.water*.12+count('park')*2+count('school')*2-state.tax*.65-(state.food<5?18:0)),0,100);state.level=1+Math.floor((state.population+state.buildings.length*2+state.security*3)/18);}
 function addPeople(home){const qty=home.type==='tower'?16:home.type==='apartment'?8:home.type==='villa'?4:home.type==='duplex'?5:3;home.familySize=qty;home.familyName=['أسرة أحمد','أسرة ياسين','أسرة مريم','أسرة عمر','أسرة سلمى'][Math.floor(Math.random()*5)];for(let i=0;i<qty;i++){state.people.push({id:state.nextId++,homeId:home.id,x:home.x+(Math.random()-.5)*.4,y:home.y+(Math.random()-.5)*.4,target:null,phase:Math.random()*6,role:'citizen',speed:.35+Math.random()*.16});}state.population+=qty;}
-function addBuilding(type,x,y){const meta=META[type];if(!meta)return;const item=CATEGORIES.flatMap(c=>c.items).find(i=>i[0]===type);const price=item?item[3]:0;if(state.coins<price){notify(`تحتاج ${price} عملة المملكة لبناء ${meta[0]}.`);return;}if(state.buildings.some(b=>dist(b,{x,y})<1.05)||state.roads.some(r=>r.x===x&&r.y===y)||(state.sidewalks||[]).some(r=>r.x===x&&r.y===y)){notify('هذه المساحة مشغولة. اختَر أرضًا خضراء قريبة.');return;}state.coins-=price;const b={id:state.nextId++,type,x,y,level:1};if(type==='farm'){b.crop='wheat';b.growth=0;b.workers=2;b.harvests=0;b.stock=0;b.seeded=true;b.auto=true;}if(HT.includes(type)){b.familySize=0;state.buildings.push(b);addPeople(b);}else if(type==='cow'||type==='sheep'){state.animals.push({id:state.nextId++,type,x,y,count:3});state.buildings.push(b);}else state.buildings.push(b);if(type==='farm'){for(let i=0;i<2;i++)state.people.push({id:state.nextId++,homeId:b.id,x:b.x+(Math.random()-.5)*.5,y:b.y+(Math.random()-.5)*.5,target:null,phase:Math.random()*6,role:'worker',task:'toWater',speed:.42});if(!nearRoad(x,y,3))notify('الحقل جاهز. أضف طريقًا ومصدر مياه قريبًا لبدء عمل العمال تلقائيًا.');else notify('تم تجهيز الحقل؛ العمال سيزرعون ويحصدون تلقائيًا عند توفر المياه.');}else notify(`تم إنشاء ${meta[0]} في مدينتك.`);recomputeCity();updateStats();save();}
-function placeRoad(x,y){if(state.roads.some(r=>r.x===x&&r.y===y))return;if((state.sidewalks||[]).some(r=>r.x===x&&r.y===y)){notify('هذه القطعة رصيف؛ اختر قطعة مجاورة للطريق.');return;}if(state.buildings.some(b=>Math.round(b.x)===x&&Math.round(b.y)===y)){notify('هنا فيه مبنى.');return;}if(state.coins<2){notify('رصيدك لا يكفي لرصف طريق جديد.');return;}state.coins-=2;state.roads.push({x,y});}
-function placeSidewalk(x,y){if(!state.sidewalks)state.sidewalks=[];if(state.sidewalks.some(r=>r.x===x&&r.y===y))return;if(state.roads.some(r=>r.x===x&&r.y===y)||state.buildings.some(b=>Math.round(b.x)===x&&Math.round(b.y)===y)){notify('الرصيف يحتاج مساحة بجانب الطريق.');return;}if(state.coins<1){notify('تحتاج عملة واحدة لبناء الرصيف.');return;}state.coins-=1;state.sidewalks.push({x,y});}
-function placeRail(x,y){if(state.railways.some(r=>r.x===x&&r.y===y))return;if(state.coins<2){notify('تحتاج عملتين لسكة الحديد.');return;}state.coins-=2;state.railways.push({x,y});}
-function placeVehicle(type,x,y){if(type==='train'){if(state.railways.length<3||count('station')<1){notify('ابنِ محطة قطار وارسم 3 قطع سكة حديد على الأقل أولًا.');return;}if(!state.railways.some(r=>r.x===x&&r.y===y)){notify('ضع القطار فوق سكة حديد مرصوفة.');return;}}else if(!nearRoad(x,y,0)){notify('ضع السيارة أو الحافلة فوق طريق مرصوف.');return;}const cost=type==='car'?90:type==='bus'?220:430;if(state.coins<cost){notify('العملة غير كافية.');return;}state.coins-=cost;state.vehicles.push({id:state.nextId++,type,x,y,phase:Math.random()*10,target:null,speed:type==='car'?.85:type==='bus'?.48:.62});notify(type==='car'?'أضفت سيارة إلى شبكة الطرق.':type==='bus'?'أضفت حافلة إلى شبكة المواصلات.':'تم شراء قطار الركاب وتشغيله على السكة.');}
+function addBuilding(type,x,y){const meta=META[type];if(!meta)return;if(type==='fishCage'&&!isRiverCell(x,y)){notify('قفص السمك لازم يتحط داخل مجرى النيل.');return;}if(type==='harbor'&&!isRiverBankCell(x,y)){notify('المرسى لازم يتحط على ضفة النيل مباشرة.');return;}const item=CATEGORIES.flatMap(c=>c.items).find(i=>i[0]===type);const price=item?item[3]:0;if(state.coins<price){notify(`تحتاج ${price} عملة المملكة لبناء ${meta[0]}.`);return;}if(state.buildings.some(b=>dist(b,{x,y})<1.05)||state.roads.some(r=>r.x===x&&r.y===y)||(state.sidewalks||[]).some(r=>r.x===x&&r.y===y)){notify('هذه المساحة مشغولة. اختَر أرضًا خضراء قريبة.');return;}state.coins-=price;const b={id:state.nextId++,type,x,y,level:1};if(FOOD_FACTORY_RECIPES[type]){b.workers=0;b.queue=0;b.progress=0;b.produced=0;}if(type==='harbor'){b.workers=0;b.boatsBuilt=0;b.totalFish=0;}if(type==='fishCage'){b.stock=GAME_CONFIG.fishing?.initialCageStock??18;b.maxStock=GAME_CONFIG.fishing?.maximumCageStock??50;b.growth=0;}if(type==='farm'){b.crop='wheat';b.growth=0;b.workers=2;b.harvests=0;b.stock=0;b.seeded=true;b.auto=true;}if(HT.includes(type)){b.familySize=0;state.buildings.push(b);addPeople(b);}else if(type==='cow'||type==='sheep'){state.animals.push({id:state.nextId++,penId:b.id,type,x,y,count:GAME_CONFIG.livestock?.initialHerdCount??3,health:100,breedDays:0});state.buildings.push(b);}else state.buildings.push(b);if(type==='farm'){for(let i=0;i<2;i++)state.people.push({id:state.nextId++,homeId:b.id,x:b.x+(Math.random()-.5)*.5,y:b.y+(Math.random()-.5)*.5,target:null,phase:Math.random()*6,role:'worker',task:'toWater',speed:.42});if(!nearRoad(x,y,3))notify('الحقل جاهز. أضف طريقًا ومصدر مياه قريبًا لبدء عمل العمال تلقائيًا.');else notify('تم تجهيز الحقل؛ العمال سيزرعون ويحصدون تلقائيًا عند توفر المياه.');}else notify(`تم إنشاء ${meta[0]} في مدينتك.`);recomputeCity();updateStats();save();}
+// ===== MADINATY TRANSIT NETWORK: connected graph + A* routing =====
+let transitRevision=0,transitGraphSerial=0;
+const transitCache=new Map();
+const roadDistanceCache=new Map();
+function invalidateTransitGraphs(){transitRevision++;transitCache.clear();roadDistanceCache.clear();}
+function transitNodeKey(x,y){return `${Math.round(x)},${Math.round(y)}`;}
+function transitGraph(kind='road'){
+ const field=kind==='train'?'railways':kind==='walk'?'sidewalks':'roads';
+ const list=Array.isArray(state[field])?state[field]:[];
+ const cached=transitCache.get(kind);
+ if(cached&&cached.state===state&&cached.revision===transitRevision&&cached.list===list)return cached;
+ const nodes=new Map();
+ list.forEach(o=>{const x=Math.round(o.x),y=Math.round(o.y),k=transitNodeKey(x,y);if(!nodes.has(k))nodes.set(k,{key:k,x,y,lanes:kind==='road'?Math.max(1,Math.min(GAME_CONFIG.road.maxCapacityLevel,Math.round(Number(o.lanes)||1))):1,edges:[]});});
+ const orthogonal=[[1,0],[-1,0],[0,1],[0,-1]],dirs=kind==='train'||kind==='walk'?orthogonal:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(const node of nodes.values())for(const [dx,dy] of dirs){const nk=transitNodeKey(node.x+dx,node.y+dy);if(nodes.has(nk))node.edges.push({key:nk,cost:1});}
+ const crosswalks=[];
+ if(kind==='walk'){
+  const roadSet=new Set((state.roads||[]).map(r=>transitNodeKey(r.x,r.y)));
+  for(const node of nodes.values())for(const [dx,dy] of [[2,0],[0,2]]){
+   const targetKey=transitNodeKey(node.x+dx,node.y+dy),target=nodes.get(targetKey);if(!target)continue;
+   const mx=node.x+dx/2,my=node.y+dy/2,middleKey=transitNodeKey(mx,my);if(!roadSet.has(middleKey))continue;
+   const hasCrossingStreet=dx?roadSet.has(transitNodeKey(mx,my-1))||roadSet.has(transitNodeKey(mx,my+1)):roadSet.has(transitNodeKey(mx-1,my))||roadSet.has(transitNodeKey(mx+1,my));
+   if(!hasCrossingStreet)continue;
+   node.edges.push({key:targetKey,cost:2.4,crosswalk:true});target.edges.push({key:node.key,cost:2.4,crosswalk:true});
+   crosswalks.push({x:mx,y:my,axis:dx?'x':'y',from:node.key,to:targetKey});
+  }
+ }
+ const componentByNode=new Map(),components=[];
+ for(const start of nodes.keys()){
+  if(componentByNode.has(start))continue;
+  const id=components.length,queue=[start],component=[];componentByNode.set(start,id);
+  for(let i=0;i<queue.length;i++){const current=nodes.get(queue[i]);component.push(queue[i]);for(const edge of current.edges)if(!componentByNode.has(edge.key)){componentByNode.set(edge.key,id);queue.push(edge.key);}}
+  components.push(component);
+ }
+ const graph={kind,field,list,nodes,components,componentByNode,crosswalks,state,revision:transitRevision,cacheId:++transitGraphSerial,diagonal:kind==='road'};
+ transitCache.set(kind,graph);return graph;
+}
+function transitHeapPush(heap,item){let i=heap.length;heap.push(item);while(i>0){const parent=(i-1)>>1;if(heap[parent].f<=item.f)break;heap[i]=heap[parent];i=parent;}heap[i]=item;}
+function transitHeapPop(heap){if(!heap.length)return null;const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let child=i*2+1;if(child>=heap.length)break;if(child+1<heap.length&&heap[child+1].f<heap[child].f)child++;if(heap[child].f>=last.f)break;heap[i]=heap[child];i=child;}heap[i]=last;}return first;}
+function transitHeuristic(a,b,diagonal){const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);return diagonal?Math.max(dx,dy)+(Math.SQRT2-1)*Math.min(dx,dy):dx+dy;}
+function findTransitPath(graph,startKey,endKey){
+ if(!graph||!graph.nodes.has(startKey)||!graph.nodes.has(endKey))return null;
+ if(graph.componentByNode.get(startKey)!==graph.componentByNode.get(endKey))return null;
+ if(startKey===endKey)return [startKey];
+ const start=graph.nodes.get(startKey),goal=graph.nodes.get(endKey),open=[],came=new Map(),gScore=new Map([[startKey,0]]),closed=new Set(),load=new Map();
+ if(graph.kind==='road'&&Array.isArray(state.vehicles))for(const vehicle of state.vehicles){if(vehicle.type==='train')continue;const occupied=nearestTransitNode(graph,vehicle.x,vehicle.y,.76);if(occupied)load.set(occupied.key,(load.get(occupied.key)||0)+1);}
+ transitHeapPush(open,{key:startKey,f:transitHeuristic(start,goal,graph.diagonal),g:0});
+ while(open.length){const current=transitHeapPop(open);if(closed.has(current.key))continue;if(current.key===endKey){const path=[endKey];let k=endKey;while(came.has(k)){k=came.get(k);path.push(k);}path.reverse();return path;}
+  closed.add(current.key);const node=graph.nodes.get(current.key);
+  for(const edge of node.edges){if(closed.has(edge.key))continue;const next=graph.nodes.get(edge.key),nextLoad=load.get(edge.key)||0,congestion=graph.kind==='road'?Math.min(GAME_CONFIG.road.maxRouteCongestion,nextLoad/Math.max(1,next.lanes||1)):Math.min(GAME_CONFIG.road.maxRouteCongestion,nextLoad),signal=graph.kind==='road'?trafficSignalAtNode(edge.key):null,signalDelay=signal?Math.max(Number(signal.greenX)||8,Number(signal.greenY)||8)*.035:0,score=current.g+edge.cost*(1+congestion*GAME_CONFIG.road.routeCongestionWeight)+signalDelay;if(score>=(gScore.get(edge.key)??Infinity))continue;came.set(edge.key,current.key);gScore.set(edge.key,score);transitHeapPush(open,{key:edge.key,g:score,f:score+transitHeuristic(next,goal,graph.diagonal)});}
+ }
+ return null;
+}
+function nearestTransitNode(graph,x,y,maxDistance=.76){let best=null,bestD=maxDistance;const minX=Math.floor(x-maxDistance),maxX=Math.ceil(x+maxDistance),minY=Math.floor(y-maxDistance),maxY=Math.ceil(y+maxDistance);for(let nx=minX;nx<=maxX;nx++)for(let ny=minY;ny<=maxY;ny++){const node=graph.nodes.get(transitNodeKey(nx,ny));if(!node)continue;const d=Math.hypot(node.x-x,node.y-y);if(d<=bestD){best=node;bestD=d;}}return best;}
+function nearestRoadEntrance(graph,x,y,maxDistance=1.75){const node=nearestTransitNode(graph,x,y,maxDistance);return node?{node,distance:Math.hypot(node.x-x,node.y-y)}:null;}
+function transitDistanceMap(graph,startKey,maxDistance=Infinity){
+ if(!graph||!graph.nodes.has(startKey))return new Map();
+ const bound=Number.isFinite(maxDistance)?Math.max(0,maxDistance):Infinity,cacheKey=graph.cacheId+':'+startKey+':'+(Number.isFinite(bound)?bound:'all'),cached=roadDistanceCache.get(cacheKey);if(cached)return cached;
+ const distances=new Map([[startKey,0]]),heap=[];transitHeapPush(heap,{key:startKey,g:0,f:0});
+ while(heap.length){const item=transitHeapPop(heap);if(item.g!==distances.get(item.key))continue;if(item.g>bound)break;const node=graph.nodes.get(item.key);for(const edge of node.edges){const next=item.g+edge.cost;if(next<=bound&&next<(distances.get(edge.key)??Infinity)){distances.set(edge.key,next);transitHeapPush(heap,{key:edge.key,g:next,f:next});}}}
+ if(roadDistanceCache.size>=180)roadDistanceCache.delete(roadDistanceCache.keys().next().value);roadDistanceCache.set(cacheKey,distances);return distances;
+}
+function roadDistanceBetweenPoints(a,b,maxAccess=1.75,maxRouteDistance=Infinity){
+ if(!a||!b)return Infinity;const graph=transitGraph('road');if(!graph.nodes.size)return Infinity;
+ const from=nearestRoadEntrance(graph,a.x,a.y,maxAccess),to=nearestRoadEntrance(graph,b.x,b.y,maxAccess);if(!from||!to)return Infinity;
+ if(graph.componentByNode.get(from.node.key)!==graph.componentByNode.get(to.node.key))return Infinity;
+ const route=transitDistanceMap(graph,from.node.key,maxRouteDistance).get(to.node.key);return Number.isFinite(route)?from.distance+route+to.distance:Infinity;
+}
+function assignVehicleRoute(vehicle,graph,startKey){
+ const start=graph.nodes.get(startKey)||nearestTransitNode(graph,vehicle.x,vehicle.y);
+ if(!start){vehicle.route=[];vehicle.routeIndex=0;vehicle.stalled=true;vehicle.routeRevision=transitRevision;return false;}
+ const component=graph.components[graph.componentByNode.get(start.key)]||[];
+ if(component.length<2){vehicle.route=[];vehicle.routeIndex=0;vehicle.stalled=true;vehicle.routeRevision=transitRevision;return false;}
+ const far=component.filter(k=>{const n=graph.nodes.get(k);return Math.hypot(n.x-start.x,n.y-start.y)>=2;});
+ const choices=far.length?far:component.filter(k=>k!==start.key);
+ for(let attempt=0;attempt<Math.min(12,choices.length);attempt++){
+  const target=choices[Math.floor(Math.random()*choices.length)];const route=findTransitPath(graph,start.key,target);
+  if(route&&route.length>1){vehicle.route=route;vehicle.routeIndex=1;vehicle.routeRevision=transitRevision;vehicle.stalled=false;vehicle.target=null;return true;}
+ }
+ vehicle.route=[];vehicle.routeIndex=0;vehicle.stalled=true;vehicle.routeRevision=transitRevision;return false;
+}
+// ===== PUBLIC TRANSPORT ROUTES: stations, dispatch, boarding and fares =====
+const TRANSIT_MODE_NAMES={bus:'أتوبيس',minibus:'ميكروباص',tuktuk:'توك توك',taxi:'تاكسي'};
+const TRANSIT_MODE_CAPACITY=GAME_CONFIG.transport.capacity;
+const TRANSIT_MODE_COST=GAME_CONFIG.transport.operatingCost;
+function getTransitRoute(id){return (state.transport?.routes||[]).find(r=>String(r.id)===String(id))||null;}
+function getStopBuilding(id){return state.buildings.find(b=>b.id===id&&b.type==='busstop')||null;}
+function rebuildTransitRoute(route){
+ const graph=transitGraph('road');if(!route||route.stopIds.length<2)return false;
+ const stops=route.stopIds.map(getStopBuilding);if(stops.some(s=>!s))return false;
+ const entrances=stops.map(s=>nearestRoadEntrance(graph,s.x,s.y,1.75));if(entrances.some(e=>!e))return false;
+ const paths=[];
+ for(let i=0;i<entrances.length;i++){
+  const a=entrances[i].node,b=entrances[(i+1)%entrances.length].node;
+  const path=findTransitPath(graph,a.key,b.key);if(!path||path.length<2)return false;paths.push(path);
+ }
+ route.paths=paths;route.revision=transitRevision;route.status='جاهز';return true;
+}
+function launchTransitLeg(vehicle,route){
+ if(!route||!route.active||!route.paths?.length)return false;
+ const from=Math.max(0,Math.min(route.stopIds.length-1,vehicle.serviceStopIndex||0));
+ const path=route.paths[from];if(!path||path.length<2)return false;
+ vehicle.route=path.slice();vehicle.routeIndex=1;vehicle.routeRevision=transitRevision;
+ vehicle.serviceTargetStopIndex=(from+1)%route.stopIds.length;vehicle.stalled=false;return true;
+}
+function assignTransitVehicle(vehicle,route){
+ if(!vehicle||!route||vehicle.type!==route.type||vehicle.serviceRouteId)return false;
+ const graph=transitGraph('road');if(!rebuildTransitRoute(route))return false;
+ const firstStop=getStopBuilding(route.stopIds[0]),entrance=nearestRoadEntrance(graph,firstStop.x,firstStop.y,1.75),start=nearestTransitNode(graph,vehicle.x,vehicle.y,.76);
+ if(!entrance||!start)return false;
+ const approach=findTransitPath(graph,start.key,entrance.node.key);if(!approach)return false;
+ vehicle.serviceRouteId=route.id;vehicle.serviceStopIndex=0;vehicle.serviceTargetStopIndex=0;
+ vehicle.serviceApproach=true;vehicle.serviceDwell=0;vehicle.serviceOnboard=0;
+ vehicle.route=approach;vehicle.routeIndex=approach.length>1?1:approach.length;vehicle.routeRevision=transitRevision;vehicle.stalled=false;
+ route.vehicleIds=route.vehicleIds||[];if(!route.vehicleIds.includes(vehicle.id))route.vehicleIds.push(vehicle.id);
+ if(approach.length===1)arriveTransitStop(vehicle,route,0);
+ return true;
+}
+function dispatchTransitVehicles(route){
+ if(!route||!rebuildTransitRoute(route))return 0;
+ let assigned=0;
+ for(const vehicle of state.vehicles.filter(v=>v.type===route.type&&!v.serviceRouteId))if(assignTransitVehicle(vehicle,route))assigned++;
+ return assigned;
+}
+function arriveTransitStop(vehicle,route,stopIndex){
+ const stopId=route.stopIds[stopIndex],stop=getStopBuilding(stopId);if(!stop)return;
+ const capacity=TRANSIT_MODE_CAPACITY[route.type]||4;
+ let onboard=Math.max(0,Number(vehicle.serviceOnboard)||0);
+ const alighted=stopIndex===0&&!vehicle.serviceApproach?onboard:Math.min(onboard,Math.ceil(onboard*.35));
+ onboard-=alighted;
+ route.waitingByStop=route.waitingByStop||{};
+ const waiting=Math.max(0,Number(route.waitingByStop[stopId])||0),free=Math.max(0,capacity-onboard);
+ const boarded=Math.min(Math.floor(waiting),free);
+ route.waitingByStop[stopId]=waiting-boarded;onboard+=boarded;vehicle.serviceOnboard=onboard;
+ const fare=Math.max(1,Number(state.transport?.fares?.[route.type])||1),revenue=boarded*fare;
+ route.todayPassengers=(route.todayPassengers||0)+boarded;route.todayRevenue=(route.todayRevenue||0)+revenue;
+ state.transport.passengers[route.type]=(state.transport.passengers[route.type]||0)+boarded;
+ state.coins+=revenue;
+ vehicle.serviceStopIndex=stopIndex;vehicle.serviceDwell=1.15;vehicle.x=nearestRoadEntrance(transitGraph('road'),stop.x,stop.y,1.75).node.x;vehicle.y=nearestRoadEntrance(transitGraph('road'),stop.x,stop.y,1.75).node.y;
+ vehicle.serviceApproach=false;vehicle.serviceLastStop=stopId;vehicle.stalled=false;
+}
+function moveTransitVehicle(vehicle,dt){
+ const route=getTransitRoute(vehicle.serviceRouteId);if(!route){vehicle.serviceRouteId=null;vehicle.serviceDwell=0;return false;}
+ if(!route.active||state.transport?.active?.[route.type]===false)return true;
+ const graph=transitGraph('road');
+ if(route.revision!==transitRevision||!route.paths?.length){if(!rebuildTransitRoute(route)){route.status='تعذّر الاتصال';vehicle.stalled=true;return true;}for(const v of state.vehicles.filter(q=>q.serviceRouteId===route.id)){const start=nearestTransitNode(graph,v.x,v.y,.76);if(start){const first=getStopBuilding(route.stopIds[0]),entrance=nearestRoadEntrance(graph,first.x,first.y,1.75),approach=entrance&&findTransitPath(graph,start.key,entrance.node.key);if(approach){v.serviceApproach=true;v.serviceStopIndex=0;v.serviceTargetStopIndex=0;v.route=approach;v.routeIndex=approach.length>1?1:approach.length;v.routeRevision=transitRevision;v.stalled=false;}else{v.route=[];v.routeIndex=0;v.routeRevision=transitRevision;v.stalled=true;}}else{v.route=[];v.routeIndex=0;v.routeRevision=transitRevision;v.stalled=true;}}}
+ if(vehicle.stalled)return true;
+ if((vehicle.serviceDwell||0)>0){vehicle.serviceDwell=Math.max(0,vehicle.serviceDwell-dt);if(vehicle.serviceDwell===0)launchTransitLeg(vehicle,route);return true;}
+ if(!Array.isArray(vehicle.route)||!vehicle.route.length){if(!vehicle.serviceApproach)launchTransitLeg(vehicle,route);else vehicle.stalled=true;return true;}
+ let budget=Math.max(0,(vehicle.speed||.5)*dt),guard=0;
+ while(budget>.0001&&vehicle.routeIndex<vehicle.route.length&&guard++<12){
+  const target=graph.nodes.get(vehicle.route[vehicle.routeIndex]);if(!target){vehicle.routeRevision=-1;return true;}
+  const blocker=state.vehicles.find(o=>o!==vehicle&&o.type!=='train'&&Math.hypot(o.x-target.x,o.y-target.y)<.72);if(blocker)break;
+  const from=graph.nodes.get(vehicle.route[Math.max(0,vehicle.routeIndex-1)]),signal=trafficSignalAtNode(target.key),dx=target.x-vehicle.x,dy=target.y-vehicle.y,d=Math.hypot(dx,dy);
+  if(signal&&d<=.38&&!trafficSignalAllows(signal,from,target,state.simTime||0))break;
+  if(d<=.0001){vehicle.x=target.x;vehicle.y=target.y;vehicle.routeIndex++;continue;}
+  const step=Math.min(d,budget);vehicle.x+=dx/d*step;vehicle.y+=dy/d*step;budget-=step;
+  if(step>=d-.0001){vehicle.x=target.x;vehicle.y=target.y;vehicle.routeIndex++;}else break;
+ }
+ if(vehicle.routeIndex>=vehicle.route.length){
+  const arrived=vehicle.serviceApproach?0:vehicle.serviceTargetStopIndex;
+  arriveTransitStop(vehicle,route,arrived);
+ }
+ return true;
+}
+function updateTransitEconomy(){
+ const tr=state.transport;if(!tr)return;
+ if(!state.buildings.some(b=>b.type==='transportHQ'&&nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75)))return;
+ tr.daily={bus:0,minibus:0,tuktuk:0,taxi:0};tr.passengers={bus:0,minibus:0,tuktuk:0,taxi:0};
+ const activeRoutes=(tr.routes||[]).filter(r=>r.active!==false);
+ for(const route of tr.routes||[]){
+  route.todayPassengers=Number(route.todayPassengers)||0;route.todayRevenue=Number(route.todayRevenue)||0;route.waitingByStop=route.waitingByStop||{};
+  if(route.active===false||tr.active?.[route.type]===false)continue;
+  if(!rebuildTransitRoute(route)){route.status='تعذّر الاتصال';continue;}
+  const arrivals=Object.fromEntries(route.stopIds.map(id=>[String(id),0]));
+  for(const home of state.buildings.filter(b=>HT.includes(b.type))){
+   let bestStop=null,bestDistance=Infinity;
+   for(const stopId of route.stopIds){const stop=getStopBuilding(stopId);if(!stop)continue;const d=roadDistanceBetweenPoints(stop,home,1.75,8);if(d<bestDistance){bestDistance=d;bestStop=stopId;}}
+   if(bestStop!==null&&Number.isFinite(bestDistance))arrivals[String(bestStop)]+=Math.max(0,Number(home.familySize)||0)*.06;
+  }
+  for(const stopId of route.stopIds){const key=String(stopId);route.waitingByStop[key]=Math.min(80,(Number(route.waitingByStop[key])||0)+(arrivals[key]||0));}
+ }
+ const fleetCost={bus:18,minibus:12,tuktuk:5,taxi:10};
+ for(const type of Object.keys(TRANSIT_MODE_NAMES)){
+  const vehicles=tr.active?.[type]===false?[]:state.vehicles.filter(v=>v.type===type&&v.serviceRouteId&&activeRoutes.some(r=>r.id===v.serviceRouteId));
+  const expense=vehicles.length*fleetCost[type];
+  const routes=activeRoutes.filter(r=>r.type===type&&r.status!=='تعذّر الاتصال'&&tr.active?.[type]!==false);
+  const revenue=routes.reduce((n,r)=>n+(Number(r.todayRevenue)||0),0),passengers=routes.reduce((n,r)=>n+(Number(r.todayPassengers)||0),0);
+  tr.daily[type]=revenue-expense;tr.passengers[type]=passengers;state.coins-=expense;
+  routes.forEach(r=>{r.lastDayPassengers=Number(r.todayPassengers)||0;r.lastDayRevenue=Number(r.todayRevenue)||0;r.todayRevenue=0;r.todayPassengers=0;});
+ }
+}
+// ===== END PUBLIC TRANSPORT ROUTES =====
+
+function validateTransitVehicles(){
+ const issues=[];
+ for(const v of state.vehicles||[]){const kind=v.type==='train'?'train':'road',g=transitGraph(kind),k=nearestTransitNode(g,v.x,v.y,.76);
+  if(!k)issues.push({id:v.id,type:v.type,issue:'off-network'});
+  else if(g.components[g.componentByNode.get(k.key)]?.length<2)issues.push({id:v.id,type:v.type,issue:'isolated-node'});
+  if(Array.isArray(v.route)){for(let i=Math.max(1,v.routeIndex||1);i<v.route.length;i++){if(!g.nodes.has(v.route[i-1])||!g.nodes.get(v.route[i-1])?.edges.some(e=>e.key===v.route[i])){issues.push({id:v.id,type:v.type,issue:'invalid-route-edge'});break;}}}
+ }
+ return {vehicles:(state.vehicles||[]).length,issues,roadNodes:transitGraph('road').nodes.size,railNodes:transitGraph('train').nodes.size};
+}
+function trafficSignalAtNode(nodeKey){
+ if(!state||!Array.isArray(state.buildings))return null;
+ const [x,y]=nodeKey.split(',').map(Number);
+ return state.buildings.find(b=>b.type==='signal'&&Math.round(b.x)===x&&Math.round(b.y)===y)||null;
+}
+function trafficSignalGreenAxis(signal,now){
+ const gx=Math.max(5,Math.min(30,Number(signal.greenX)||8));
+ const gy=Math.max(5,Math.min(30,Number(signal.greenY)||8));
+ const total=gx+gy,offset=Number(signal.offset)||0;
+ const phase=((Number(now)||0)+offset)%total;
+ return phase<gx?'x':'y';
+}
+function trafficSignalAllows(signal,fromNode,toNode,now){
+ if(!signal||!fromNode||!toNode)return true;
+ const axis=Math.abs(toNode.x-fromNode.x)>=Math.abs(toNode.y-fromNode.y)?'x':'y';
+ return trafficSignalGreenAxis(signal,now)===axis;
+}
+function createTrafficSignal(x,y,cost=180){
+ const graph=transitGraph('road'),node=graph.nodes.get(transitNodeKey(x,y));
+ if(!node||node.edges.length<3)return {ok:false,reason:'لازم تبني الإشارة على تقاطع متصل بثلاثة اتجاهات على الأقل.'};
+ if(state.buildings.some(b=>Math.hypot(b.x-x,b.y-y)<.8))return {ok:false,reason:'فيه مبنى أو إشارة موجودة في المكان ده.'};
+ if(state.coins<cost)return {ok:false,reason:'الرصيد لا يكفي لبناء إشارة المرور.'};
+ const signal={id:state.nextId++,type:'signal',x,y,level:1,greenX:8,greenY:8,offset:0};
+ state.coins-=cost;state.buildings.push(signal);
+ return {ok:true,signal};
+}
+function roadTrafficMetrics(x,y){
+ const graph=transitGraph('road'),node=graph.nodes.get(transitNodeKey(x,y));if(!node)return null;
+ let vehicles=0;for(const v of state.vehicles||[]){if(v.type==='train')continue;const at=nearestTransitNode(graph,v.x,v.y,.76);if(at&&at.key===node.key)vehicles++;}
+ const lanes=Math.max(1,Math.min(GAME_CONFIG.road.maxCapacityLevel,Math.round(Number(node.lanes)||1))),capacity=lanes*GAME_CONFIG.road.vehiclesPerLevel,utilization=Math.max(0,Math.min(1,vehicles/capacity));
+ return {node,vehicles,lanes,capacity,utilization,degree:node.edges.length};
+}
+function upgradeRoadCapacity(x,y){
+ const metrics=roadTrafficMetrics(x,y);if(!metrics)return {ok:false,reason:'مفيش طريق في الموقع ده.'};
+ if(metrics.lanes>=GAME_CONFIG.road.maxCapacityLevel)return {ok:false,reason:'الطريق وصل لأقصى سعة: 4 مستويات.'};
+ const cost=metrics.lanes*GAME_CONFIG.road.upgradeCostPerLevel;if(state.coins<cost)return {ok:false,reason:`تحتاج ${cost} عملة لترقية سعة الطريق.`};
+ const tile=state.roads.find(r=>Math.round(r.x)===metrics.node.x&&Math.round(r.y)===metrics.node.y);if(!tile)return {ok:false,reason:'تعذر العثور على قطعة الطريق.'};
+ state.coins-=cost;tile.lanes=metrics.lanes+1;invalidateTransitGraphs();save();updateStats();return {ok:true,lanes:tile.lanes,cost};
+}
+function analyzeRoadTile(x,y){
+ const metrics=roadTrafficMetrics(x,y);if(!metrics)return null;
+ const {node,vehicles,lanes,capacity,utilization,degree}=metrics,level=utilization>=1?'مرتفع':utilization>=.5?'متوسط':'سالك',causes=[],suggestions=[];
+ if(utilization>=.5)causes.push(`ضغط المقطع ${vehicles}/${capacity} مركبة اسمية؛ الطريق ${lanes} مستوى سعة.`);
+ if(degree<=1)causes.push('المقطع نهاية طريق أو اتصالُه ضعيف، لذلك خيارات المرور قليلة.');
+ if(!causes.length)causes.push('لا يظهر تكدس واضح على هذا المقطع في اللحظة الحالية.');
+ if(degree<=1)suggestions.push('اربط نهاية الطريق بوصلة أخرى متصلة لفتح مسار بديل.');
+ if(utilization>=.5)suggestions.push(lanes<4?'طوّر سعة المقطع من نافذة التحليل أو أنشئ طريقًا بديلًا متصلًا.':'السعة وصلت للحد الأقصى؛ أنشئ طريقًا بديلًا وادعم النقل العام.');
+ if(degree>=3&&!trafficSignalAtNode(node.key))suggestions.push('هذا تقاطع مناسب لتركيب إشارة مرور وضبط توقيتها.');
+ if(!suggestions.length)suggestions.push('استمر في المراقبة؛ لا يحتاج هذا المقطع إلى تدخل الآن.');
+ return {x:node.x,y:node.y,key:node.key,vehicles,lanes,capacity,utilization,degree,level,causes,suggestions};
+}
+// ===== END MADINATY TRANSIT NETWORK =====
+function placeRoad(x,y){if(state.roads.some(r=>r.x===x&&r.y===y))return;if((state.sidewalks||[]).some(r=>r.x===x&&r.y===y)){notify('هذه القطعة رصيف؛ اختر قطعة مجاورة للطريق.');return;}if(state.buildings.some(b=>Math.round(b.x)===x&&Math.round(b.y)===y)){notify('هنا فيه مبنى.');return;}if(state.coins<2){notify('رصيدك لا يكفي لرصف طريق جديد.');return;}state.coins-=2;state.roads.push({x,y,lanes:1});invalidateTransitGraphs();}
+function placeSidewalk(x,y){if(!state.sidewalks)state.sidewalks=[];if(state.sidewalks.some(r=>r.x===x&&r.y===y))return;if(state.roads.some(r=>r.x===x&&r.y===y)||state.buildings.some(b=>Math.round(b.x)===x&&Math.round(b.y)===y)){notify('الرصيف يحتاج مساحة بجانب الطريق.');return;}if(state.coins<1){notify('تحتاج عملة واحدة لبناء الرصيف.');return;}state.coins-=1;state.sidewalks.push({x,y});invalidateTransitGraphs();}
+function placeRail(x,y){if(state.railways.some(r=>r.x===x&&r.y===y))return;if(state.coins<2){notify('تحتاج عملتين لسكة الحديد.');return;}state.coins-=2;state.railways.push({x,y});invalidateTransitGraphs();}
+function placeVehicle(type,x,y){
+ const kind=type==='train'?'train':'road';
+ if(type==='train'){
+  if(state.railways.length<3||count('station')<1){notify('ابنِ محطة قطار وارسم 3 قطع سكة حديد على الأقل أولًا.');return;}
+  if(!state.railways.some(r=>r.x===x&&r.y===y)){notify('ضع القطار فوق سكة حديد مرصوفة.');return;}
+ }else if(!nearRoad(x,y,0)){notify('ضع السيارة أو الحافلة فوق طريق مرصوف.');return;}
+ if(state.vehicles.some(v=>v.type===type&&Math.hypot(v.x-x,v.y-y)<.35)){notify('فيه مركبة واقفة على القطعة دي بالفعل. اختَر قطعة تانية.');return;}
+ const graph=transitGraph(kind),start=transitNodeKey(x,y),component=graph.components[graph.componentByNode.get(start)];
+ if(!component||component.length<2){notify(type==='train'?'السكة دي معزولة؛ وصّلها بسكة تانية قبل تشغيل القطار.':'الطريق ده معزول؛ وصّله بطريق تاني قبل تشغيل المركبة.');return;}
+ const cost=({car:90,bus:220,minibus:180,tuktuk:110,taxi:150,train:430})[type]||90;if(state.coins<cost){notify('العملة غير كافية.');return;}
+ const vehicle={id:state.nextId++,type,x,y,phase:Math.random()*10,target:null,speed:({car:.85,bus:.48,minibus:.58,tuktuk:.72,taxi:.82,train:.62})[type]||.6,route:[],routeIndex:0,routeRevision:transitRevision,stalled:false};
+ if(!assignVehicleRoute(vehicle,graph,start)){notify('تعذّر إيجاد مسار متصل للمركبة.');return;}
+ state.coins-=cost;state.vehicles.push(vehicle);notify(({car:'أضفت سيارة إلى شبكة الطرق المتصلة.',bus:'أضفت أتوبيسًا إلى شبكة الطرق المتصلة.',minibus:'أضفت ميكروباصًا إلى شبكة الطرق المتصلة.',tuktuk:'أضفت توك توك إلى شبكة الطرق المتصلة.',taxi:'أضفت تاكسي إلى شبكة الطرق المتصلة.',train:'تم تشغيل قطار الركاب على خط سكة متصل.'})[type]||'تمت إضافة المركبة.');
+}
 function worldToScreen(x,y){return {x:W/2+((x-camera.x)-(y-camera.y))*TILE_W*.5*zoom,y:H*.49+((x-camera.x)+(y-camera.y))*TILE_H*.5*zoom};}
 function screenToWorld(sx,sy){const ax=(sx-W/2)/(TILE_W*.5*zoom),ay=(sy-H*.49)/(TILE_H*.5*zoom);return {x:camera.x+(ax+ay)/2,y:camera.y+(ay-ax)/2};}
 function resize(){if(!$('game').classList.contains('active'))return;const r=canvas.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);W=Math.max(1,r.width);H=Math.max(1,r.height);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
@@ -144,12 +429,52 @@ function hash(x,y){let n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floo
 let flagImage=null,hoverWorld={x:0,y:0};
 function nearestBuilding(x,y){let best=null,bestD=1.25;state.buildings.forEach(b=>{const dd=dist(b,{x,y});if(dd<bestD){best=b;bestD=dd;}});return best;}
 function updateInfo(b){selectedId=b.id;$('info-title').textContent=(META[b.type]?.[1]||'🏘️')+' '+(META[b.type]?.[0]||'مبنى');let html='';const row=(a,v)=>`<div class="info-row"><span>${a}</span><b>${v}</b></div>`;
- if(HT.includes(b.type)){const p=state.buildings.some(s=>['power','solar'].includes(s.type)&&dist(s,b)<13),w=state.buildings.some(s=>['water','tank','well'].includes(s.type)&&dist(s,b)<13),g=state.buildings.some(s=>s.type==='gas'&&dist(s,b)<13);html+=row('العائلة',b.familyName||'لا توجد أسرة')+row('عدد الأفراد',b.familySize||0)+row('الطريق',nearRoad(b.x,b.y,3)?'متصل':'يحتاج طريقًا قريبًا')+row('الكهرباء',p?'متصلة':'غير متصلة')+row('المياه',w?'متصلة':'غير متصلة')+row('الغاز',g?'متصل':'غير متصل')+row('احتياج الطعام','يتناول السكان الطعام كل يوم داخل المحاكاة');html+='<div class="info-actions"><button data-action="feed">🍞 توفير طعام للأسرة · 8</button><button class="alt" data-action="family">👨‍👩‍👧 إضافة فرد للأسرة · 45</button></div>';}
- if(b.type==='farm'){html+=row('العمال',b.workers||0)+row('البذور المتاحة',state.seeds||0)+row('المحصول',CROP[b.crop||'wheat'].name)+row('مرحلة النمو',Math.floor((b.growth||0)*100)+'%')+row('المخزون',b.stock||0);html+='<label class="label">نوع البذور</label><select class="field-control" id="crop-select">'+Object.entries(CROP).map(([id,c])=>`<option value="${id}" ${id===(b.crop||'wheat')?'selected':''}>${c.icon} ${c.name} · ${c.seed} عملات بذور</option>`).join('')+'</select><div class="info-actions"><button data-action="seed">🌱 شراء بذور وزراعة</button><button class="alt" data-action="hire">👩‍🌾 توظيف عامل · 35</button><button class="alt" data-action="auto">⚙️ '+(b.auto===false?'تشغيل العمل التلقائي':'إيقاف العمل التلقائي')+'</button></div>';}
- if(b.type==='market'){html+=row('مخزون القمح',state.grain)+row('مخزون الذرة',state.corn)+row('مخزون الأرز',state.rice)+row('مخزون الخضراوات',state.vegetable)+row('السعر الحالي',(state.sellPrice||12)+' عملة / وحدة');html+='<label class="label">سعّر الوحدة: <span id="price-value">'+(state.sellPrice||12)+'</span> عملة</label><input class="field-control" id="price-range" type="range" min="5" max="40" value="'+(state.sellPrice||12)+'"><div class="info-actions"><button data-action="sell">💰 بيع المحاصيل المتاحة</button></div>';}
+ if(HT.includes(b.type)){const p=state.buildings.some(s=>['power','solar'].includes(s.type)&&roadDistanceBetweenPoints(s,b,1.75,13)<=13),w=state.buildings.some(s=>['water','tank','well'].includes(s.type)&&roadDistanceBetweenPoints(s,b,1.75,13)<=13),g=state.buildings.some(s=>s.type==='gas'&&roadDistanceBetweenPoints(s,b,1.75,13)<=13);html+=row('العائلة',b.familyName||'لا توجد أسرة')+row('عدد الأفراد',b.familySize||0)+row('الطريق',nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75)?'متصل بالطريق':'غير متصل بالطريق')+row('الكهرباء',p?'متصلة':'غير متصلة')+row('المياه',w?'متصلة':'غير متصلة')+row('الغاز',g?'متصل':'غير متصل')+row('احتياج الطعام','يتناول السكان الطعام كل يوم داخل المحاكاة');html+='<div class="info-actions"><button data-action="feed">🍞 توفير طعام للأسرة · 8</button><button class="alt" data-action="family">👨‍👩‍👧 إضافة فرد للأسرة · 45</button></div>';}
+ if(['busFactory','minibusFactory','tuktukFactory','taxiFactory'].includes(b.type)){const k={busFactory:'bus',minibusFactory:'minibus',tuktukFactory:'tuktuk',taxiFactory:'taxi'}[b.type],nm={bus:'أتوبيس',minibus:'ميكروباص',tuktuk:'توك توك',taxi:'تاكسي'}[k],connected=!!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75);html+=row('نوع الإنتاج',nm)+row('المستوى',`${b.level||1} / 3`)+row('عمال المصنع',b.workers||0)+row('طلبات الإنتاج',b.queue||0)+row('إنتاج مكتمل',b.produced||0)+row('حالة الطريق',connected?'متصل':'غير متصل بالطريق');html+=`<div class="info-actions"><button data-action="factory-order" ${connected?'':'disabled'}>طلب تصنيع مركبة · ${({bus:260,minibus:210,tuktuk:145,taxi:190})[k]} عملة</button><button class="alt" data-action="factory-hire">توظيف عامل · 35</button></div><p>زمن التصنيع الأساسي 55 ثانية ويقل مع تطوير المصنع. المركبة لا تخرج إلا بعد اكتمال الطلب ووجود طريق متصل.</p>`;}if(b.type==='transportHQ'){
+  const tr=state.transport||{},types=[['bus','الأتوبيس'],['minibus','الميكروباص'],['tuktuk','التوك توك'],['taxi','التاكسي']];
+  html+=row('المركبات',state.vehicles.filter(v=>types.some(t=>t[0]===v.type)).length)+row('مواقف المواصلات',count('busstop'))+row('خطوط النقل',tr.routes?.length||0)+row('صافي آخر يوم',types.reduce((n,t)=>n+(tr.daily?.[t[0]]||0),0)+' عملة');
+  html+=`<p>أنشئ خطًا من نوع محدد، ثم افتح بطاقات المواقف بالترتيب وأضف كل موقف. أنهِ الخط بعد إضافة موقفين متصلين على الأقل.</p>
+  <label class="label">نوع الخط الجديد</label><select class="field-control" id="route-type-select"><option value="bus">أتوبيس</option><option value="minibus">ميكروباص</option><option value="tuktuk">توك توك</option><option value="taxi">تاكسي</option></select>
+  <div class="info-actions"><button data-action="route-create" ${tr.routeDraft?'disabled':''}>إنشاء خط جديد</button><button class="alt" data-action="route-cancel" ${tr.routeDraft?'':'disabled'}>إلغاء المسودة</button></div>`;
+  html+=types.map(([k,n])=>`<div class="info-row"><span>${n}: ${state.vehicles.filter(v=>v.type===k).length} مركبة</span><b>${tr.active?.[k]===false?'متوقف':'يعمل'}</b></div><label class="label">أجرة الراكب (${n})</label><input class="field-control" type="range" min="1" max="20" value="${tr.fares?.[k]||1}" data-fare="${k}"><div class="info-actions"><button data-action="toggle-${k}">${tr.active?.[k]===false?'تشغيل':'إيقاف'} ${n}</button></div>`).join('');
+  html+=(tr.routes||[]).map(r=>`<div class="info-row"><span>${TRANSIT_MODE_NAMES[r.type]} · خط ${r.id} · ${r.stopIds.length} موقف</span><b>${r.status||'جاهز'}</b></div><div class="info-row"><span>ركاب اليوم السابق</span><b>${r.lastDayPassengers||0}</b></div><div class="info-actions"><button data-action="route-dispatch-${r.id}">إرسال مركبات غير مرتبطة</button><button class="alt" data-action="route-toggle-${r.id}">${r.active===false?'تشغيل الخط':'إيقاف الخط'}</button><button class="alt" data-action="route-remove-${r.id}">حذف الخط</button></div>`).join('');
+}
+if(b.type==='busstop'){
+  const draft=state.transport?.routeDraft,stops=draft?.stops||[],entrance=nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75);
+  const servingRoutes=(state.transport?.routes||[]).filter(r=>r.stopIds?.includes(b.id));
+  const waiting=servingRoutes.reduce((n,r)=>n+(Number(r.waitingByStop?.[b.id])||0),0);
+  html+=row('الزون','حتى 8 وحدات سير على الطرق')+row('المركبات القريبة',state.vehicles.filter(v=>['bus','minibus','tuktuk','taxi'].includes(v.type)&&roadDistanceBetweenPoints(b,v,1.75,8)<=8).length)+row('الركاب المنتظرون',Math.floor(waiting))+row('الخطوط المرتبطة',servingRoutes.map(r=>`#${r.id} ${TRANSIT_MODE_NAMES[r.type]}`).join(' · ')||'لا توجد خطوط')+row('حالة الاتصال',entrance?'متصل بالطريق':'غير متصل بالطريق');
+  if(draft){html+=row('الخط الجاري إنشاؤه',TRANSIT_MODE_NAMES[draft.type])+row('ترتيب المواقف',stops.map((id,i)=>{const q=getStopBuilding(id);return `${i+1}. ${q?`(${q.x}, ${q.y})`:'موقف محذوف'}`;}).join(' ← ')||'لم يتم اختيار مواقف بعد')+`<div class="info-actions"><button data-action="route-add-stop" ${stops.includes(b.id)||!entrance?'disabled':''}>إضافة هذا الموقف للخط</button><button class="alt" data-action="route-finish" ${stops.length>=2?'':'disabled'}>إنهاء الخط</button></div>`;}
+  else html+='<p>لا يوجد خط قيد الإنشاء. ابدأ إنشاء خط من وزارة النقل، ثم أضف هذا الموقف.</p>';
+}
+if(b.type==='harbor'){
+  const boats=state.boats.filter(v=>v.harborId===b.id),cages=state.buildings.filter(q=>q.type==='fishCage'),connected=!!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75);
+  html+=row('حالة الضفة',isRiverBankCell(b.x,b.y)?'على ضفة النيل':'الموقع غير صالح')+row('الاتصال البري',connected?'متصل بالطريق':'يحتاج طريقًا قريبًا')+row('قفص السمك المتاح',cages.length)+row('الصيادون',b.workers||0)+row('قوارب الصيد',boats.length)+row('رحلات مكتملة',boats.reduce((n,v)=>n+(v.trips||0),0))+row('مخزون السمك',state.goods?.fish||0)+row('إجمالي صيد المرسى',b.totalFish||0);
+  html+=`<div class="info-actions"><button data-action="fish-hire">تعيين صياد · ${GAME_CONFIG.fishing?.fishermanHireCost??35}</button><button class="alt" data-action="boat-order" ${connected&&cages.length&&b.workers>0?'':'disabled'}>شراء قارب صيد · ${GAME_CONFIG.fishing?.boatPurchaseCost??220}</button></div><p>القارب يتحرك داخل مجرى النيل إلى أقفاص السمك ثم يعود إلى المرسى. لا تُضاف الأسماك للمخزون إلا عند عودة القارب.</p>`;
+}
+if(b.type==='fishCage'){
+ const harbor=state.buildings.filter(q=>q.type==='harbor').sort((a,c)=>Math.abs(a.y-b.y)-Math.abs(c.y-b.y))[0];
+ html+=row('موقع القفص',isRiverCell(b.x,b.y)?'داخل مجرى النيل':'خارج المياه')+row('مخزون الأسماك',`${Math.floor(b.stock||0)} / ${b.maxStock||50}`)+row('التجدد',`${Math.floor((b.growth||0)*100)}%`)+row('أقرب مرسى',harbor?`#${harbor.id} · ${Math.abs(harbor.y-b.y).toFixed(1)} وحدة`:'لا يوجد مرسى')+row('القوارب التي تستخدمه',state.boats.filter(v=>v.cageId===b.id).length);
+ html+='<p>القفص يجدد مخزونه تدريجيًا. قوارب الصيد تخصم السمك من القفص عند الصيد ثم تنقله إلى المرسى عند العودة.</p>';
+}
+if(b.type==='cow'||b.type==='sheep'){
+ const herd=state.animals.find(a=>a.penId===b.id)||state.animals.filter(a=>a.type===b.type).sort((a,c)=>dist(a,b)-dist(c,b))[0],capacity=6+(b.level||1)*2;
+ const feedStock=(state.corn||0)+(state.grain||0)+(state.vegetable||0);
+ html+=row('نوع القطيع',b.type==='cow'?'أبقار حلوب':'أغنام')+row('عدد الحيوانات',herd?.count||0)+row('السعة الحالية',capacity)+row('صحة القطيع',`${Math.round(herd?.health??100)}%`)+row('العلف المتاح',feedStock)+row('التجدد',`كل 3 أيام عند توفر العلف`);
+ html+=`<div class="info-actions"><button data-action="buy-livestock" ${(herd?.count||0)>=capacity?'disabled':''}>شراء حيوانات · ${b.type==='cow'?105:85}</button></div><p>الحيوانات تحتاج علفًا يوميًا. عند توفره تتحسن الصحة ويتجدد القطيع تدريجيًا، ونقص العلف يقلل الصحة وقد يسبب فقد حيوان.</p>`;
+}
+if(FOOD_FACTORY_RECIPES[b.type]){
+  const recipe=FOOD_FACTORY_RECIPES[b.type],connected=!!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75),inputs=Object.entries(recipe.inputs).map(([k,v])=>`${FOOD_GOOD_NAMES[k]||({'grain':'قمح','corn':'ذرة','rice':'أرز','vegetable':'خضراوات'}[k]||k)} ${v}`).join(' + ')||'لا توجد مدخلات مخزنية';
+  const livestock=recipe.livestock?`${recipe.livestock.type==='cow'?'أبقار':'أغنام'}: ${state.animals.filter(a=>a.type===recipe.livestock.type).reduce((n,a)=>n+(a.count||0),0)}`:'';
+  html+=row('سلسلة الإنتاج',`${inputs}${livestock?' · '+livestock:''}`)+row('المخرج',`${FOOD_GOOD_NAMES[recipe.output]} · ${recipe.amount} وحدة`)+row('المخزون الحالي',`${state.goods?.[recipe.output]||0} وحدة`)+row('عمال المصنع',b.workers||0)+row('طلبات الإنتاج',b.queue||0)+row('إنتاج مكتمل',b.produced||0)+row('المستوى',`${b.level||1} / 3`)+row('حالة الطريق',connected?'متصل':'غير متصل');
+  const ready=foodFactoryCanRun(b,recipe);
+  html+=`<div class="info-actions"><button data-action="food-order" ${connected?'':'disabled'}>طلب دورة إنتاج</button><button class="alt" data-action="food-hire">توظيف عامل · 35</button></div><p>${ready?'المدخلات متاحة ويمكن بدء دورة إنتاج.':'ينقص المصنع بعض المواد الخام أو الماشية، أو يحتاج إلى توريدها.'} مدة الدورة الأساسية ${recipe.time} ثانية قبل تأثير العمال والمستوى.</p>`;
+}
+if(b.type==='farm'){html+=row('العمال',b.workers||0)+row('البذور المتاحة',state.seeds||0)+row('المحصول',CROP[b.crop||'wheat'].name)+row('مرحلة النمو',Math.floor((b.growth||0)*100)+'%')+row('المخزون',b.stock||0);html+='<label class="label">نوع البذور</label><select class="field-control" id="crop-select">'+Object.entries(CROP).map(([id,c])=>`<option value="${id}" ${id===(b.crop||'wheat')?'selected':''}>${c.icon} ${c.name} · ${c.seed} عملات بذور</option>`).join('')+'</select><div class="info-actions"><button data-action="seed">🌱 شراء بذور وزراعة</button><button class="alt" data-action="hire">👩‍🌾 توظيف عامل · 35</button><button class="alt" data-action="auto">⚙️ '+(b.auto===false?'تشغيل العمل التلقائي':'إيقاف العمل التلقائي')+'</button></div>';}
+ if(b.type==='market'){html+=row('مخزون القمح',state.grain)+row('مخزون الذرة',state.corn)+row('مخزون الأرز',state.rice)+row('مخزون الخضراوات',state.vegetable)+FOOD_GOODS.map(k=>row(FOOD_GOOD_NAMES[k],state.goods?.[k]||0)).join('')+row('السعر الحالي',(state.sellPrice||12)+' عملة / وحدة');html+='<label class="label">سعّر الوحدة: <span id="price-value">'+(state.sellPrice||12)+'</span> عملة</label><input class="field-control" id="price-range" type="range" min="5" max="40" value="'+(state.sellPrice||12)+'"><div class="info-actions"><button data-action="sell">💰 بيع المحاصيل المتاحة</button></div>';}
  if(b.type==='tradeoffice'||b.type==='customs'){html+=row('الدول الشريكة','السودان · ليبيا · السعودية')+row('القمح المتاح للتصدير',state.grain)+row('الذرة المتاحة للتصدير',state.corn)+row('إجمالي الصفقات',state.tradeExports||0);html+='<label class="label">اختر الدولة الشريكة</label><select class="field-control" id="trade-country"><option value="السودان">السودان</option><option value="ليبيا">ليبيا</option><option value="السعودية">السعودية</option></select><div class="info-actions"><button data-action="exportwheat">🌾 تصدير القمح</button><button class="alt" data-action="exportcorn">🌽 تصدير الذرة</button><button class="alt" data-action="importseeds">📦 استيراد بذور · 90</button></div>'; }
  if(b.type==='granary'){html+=row('قمح مخزن',state.grain)+row('ذرة مخزنة',state.corn)+row('أرز مخزن',state.rice)+row('خضراوات',state.vegetable);}
- if(['power','solar','water','tank','gas','well'].includes(b.type)){html+=row('نطاق الخدمة','13 وحدة حول المحطة')+row('حالة التشغيل','تعمل ضمن سعة المدينة')+row('مبانٍ قريبة',state.buildings.filter(h=>HT.includes(h.type)&&dist(h,b)<13).length);}
+ if(['power','solar','water','tank','gas','well'].includes(b.type)){html+=row('نطاق الخدمة','13 وحدة سير على الطرق')+row('حالة التشغيل',nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75)?'متصل بالطريق':'غير متصل بالطريق')+row('مبانٍ مخدومة',state.buildings.filter(h=>HT.includes(h.type)&&roadDistanceBetweenPoints(b,h,1.75,13)<=13).length);}
  if(b.type==='barracks'){html+=row('عدد الجنود',state.soldiers)+row('قوة الدفاع',defensePower())+row('الطعام العسكري','يخصم من مخزون الطعام مع مرور الأيام');html+='<div class="info-actions"><button data-action="recruit">🪖 تدريب جندي · 65</button><button class="alt" data-action="train">🎖️ تدريب الجيش · 100</button></div>';}
  if(b.type==='police'||b.type==='fire'||b.type==='ambulance'||b.type==='hospital'||b.type==='watch'){html+=row('مستوى الأمان',state.security+'/10')+row('التغطية','تزيد حماية السكان والخدمات');}
  if(b.type==='company'){html+=row('دخل الشركة','45 عملة في يوم اللعبة')+row('الحالة','نشطة');}
@@ -157,29 +482,55 @@ function updateInfo(b){selectedId=b.id;$('info-title').textContent=(META[b.type]
  if(b.type==='hq'){html+=row('اسم المدينة',state.cityName)+row('عدد السكان',state.population)+row('مستوى الأمان',state.security+'/10')+row('العملة',moneyFmt(state.coins))+`<div style="margin-top:8px"><img src="${state.flagData}" style="width:100%;max-height:110px;object-fit:contain;border:1px solid #dbe5da;border-radius:8px"></div>`;}
  if(!html)html=row('الحالة','يعمل المبنى ضمن المدينة')+row('الموقع',`${Math.round(b.x)}, ${Math.round(b.y)}`);
  html+=`<div class="info-actions"><button class="alt" data-action="upgrade">⬆️ تطوير المبنى · ${100*b.level}</button><button class="alt" data-action="close">إغلاق التفاصيل</button></div>`;$('info-body').innerHTML=html;$('info-panel').classList.add('open');
- $('info-body').querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>buildingAction(b,btn.dataset.action)));const sel=$('crop-select');if(sel)sel.onchange=()=>{b.crop=sel.value;updateInfo(b);};const price=$('price-range');if(price)price.oninput=()=>{$('price-value').textContent=price.value;};if(price)price.onchange=()=>{state.sellPrice=+price.value;save();updateInfo(b);};const tax=$('tax-range');if(tax)tax.oninput=()=>{$('tax-value').textContent=tax.value+'%';};if(tax)tax.onchange=()=>{state.tax=+tax.value;recomputeCity();save();updateInfo(b);};}
+ $('info-body').querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>buildingAction(b,btn.dataset.action)));$('info-body').querySelectorAll('[data-fare]').forEach(el=>{el.onchange=()=>{state.transport.fares[el.dataset.fare]=+el.value;save();updateInfo(b);};});const sel=$('crop-select');if(sel)sel.onchange=()=>{b.crop=sel.value;updateInfo(b);};const price=$('price-range');if(price)price.oninput=()=>{$('price-value').textContent=price.value;};if(price)price.onchange=()=>{state.sellPrice=+price.value;save();updateInfo(b);};const tax=$('tax-range');if(tax)tax.oninput=()=>{$('tax-value').textContent=tax.value+'%';};if(tax)tax.onchange=()=>{state.tax=+tax.value;recomputeCity();save();updateInfo(b);};}
 function closeInfo(){$('info-panel').classList.remove('open');selectedId=null;}
-function buildingAction(b,action){if(action==='close'){closeInfo();return;}if(action==='feed'){if(state.coins<8||state.food<3){notify('تحتاج 8 عملات و3 وحدات طعام.');return;}state.coins-=8;state.food-=3;addMood(3);notify('تم توفير الطعام للأسرة.');}
+function buildingAction(b,action){const gameConfig=(typeof GAME_CONFIG!=='undefined'&&GAME_CONFIG)||{};if(action==='buy-livestock'){const herd=state.animals.find(a=>a.penId===b.id)||state.animals.filter(a=>a.type===b.type).sort((a,c)=>dist(a,b)-dist(c,b))[0],capacity=(gameConfig.livestock?.baseCapacity??6)+(b.level||1)*(gameConfig.livestock?.capacityPerLevel??2),countNow=herd?.count||0,cost=b.type==='cow'?(gameConfig.livestock?.cowPurchaseCost??105):(gameConfig.livestock?.sheepPurchaseCost??85);if(countNow>=capacity){notify('الحظيرة وصلت لسعتها القصوى؛ طوّرها أولًا.');return;}if(state.coins<cost){notify(`تحتاج ${cost} عملة لشراء الحيوانات.`);return;}state.coins-=cost;if(herd){herd.count=Math.min(capacity,herd.count+(gameConfig.livestock?.purchaseCount??3));herd.health=Math.min(100,(herd.health||100)+10);}else state.animals.push({id:state.nextId++,penId:b.id,type:b.type,x:b.x,y:b.y,count:Math.min(gameConfig.livestock?.purchaseCount??3,capacity),health:100,breedDays:0});notify('تم شراء حيوانات جديدة للحظيرة.');}if(action==='factory-order'){const k={busFactory:'bus',minibusFactory:'minibus',tuktukFactory:'tuktuk',taxiFactory:'taxi'}[b.type],cost=({bus:260,minibus:210,tuktuk:145,taxi:190})[k];if(!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75)){notify('وصّل المصنع بطريق قبل طلب الإنتاج.');return;}if(state.coins<cost){notify('رصيدك لا يكفي لطلب التصنيع.');return;}state.coins-=cost;b.queue=(b.queue||0)+1;notify('اتضاف طلب جديد لطابور المصنع.');}if(action==='factory-hire'){if(state.coins<35){notify('تحتاج 35 عملة لتوظيف عامل.');return;}state.coins-=35;b.workers=(b.workers||0)+1;notify('تم تعيين عامل للمصنع.');}if(action==='fish-hire'){if(state.coins<(gameConfig.fishing?.fishermanHireCost??35)){notify(`تحتاج ${gameConfig.fishing?.fishermanHireCost??35} عملة لتعيين صياد.`);return;}state.coins-=(gameConfig.fishing?.fishermanHireCost??35);b.workers=(b.workers||0)+1;notify('تم تعيين صياد للمرسى.');}
+ if(action==='boat-order'){const connected=!!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75),cage=nearestFishingCage(b);if(!connected){notify('وصّل المرسى بطريق قبل شراء القارب.');return;}if((b.workers||0)<1){notify('عيّن صيادًا واحدًا على الأقل قبل تشغيل القارب.');return;}if(!cage){notify('ابنِ قفصًا سمكيًا داخل النيل أولًا.');return;}const boatCost=(gameConfig.fishing?.boatPurchaseCost??220);if(state.coins<boatCost){notify(`تحتاج ${boatCost} عملة لشراء قارب الصيد.`);return;}state.coins-=boatCost;state.boats.push({id:state.nextId++,harborId:b.id,cageId:cage.id,x:riverCenterAt(b.y),y:b.y,phase:'toCage',caught:0,trips:0,speed:gameConfig.fishing?.boatSpeed??.82});b.boatsBuilt=(b.boatsBuilt||0)+1;notify('تم شراء قارب صيد وربطه بأقرب قفص سمكي.');}
+ if(action==='food-order'){const recipe=FOOD_FACTORY_RECIPES[b.type];if(!recipe){notify('نوع المصنع غير صالح.');return;}if(!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75)){notify('وصّل المصنع بطريق قبل طلب الإنتاج.');return;}b.queue=(b.queue||0)+1;notify(`تمت إضافة دورة إنتاج إلى ${recipe.name}.`);}if(action==='food-hire'){if(state.coins<35){notify('تحتاج 35 عملة لتوظيف عامل.');return;}state.coins-=35;b.workers=(b.workers||0)+1;notify('تم تعيين عامل للمصنع الغذائي.');}if(action.startsWith('toggle-')){const k=action.slice(7);state.transport.active[k]=state.transport.active[k]===false;notify(state.transport.active[k]?'تم تشغيل الأسطول.':'تم إيقاف الأسطول.');}if(action==='route-create'){
+  const mode=$('route-type-select')?.value||'bus';
+  if(!TRANSIT_MODE_NAMES[mode]){notify('نوع الخط غير صالح.');return;}
+  state.transport.routeDraft={type:mode,stops:[]};notify(`بدأ إنشاء خط ${TRANSIT_MODE_NAMES[mode]}. افتح المواقف بالترتيب وأضفها.`);
+ }
+ if(action==='route-cancel'){state.transport.routeDraft=null;notify('تم إلغاء مسودة الخط.');}
+ if(action==='route-add-stop'){
+  const draft=state.transport.routeDraft;if(!draft){notify('ابدأ إنشاء خط من وزارة النقل أولًا.');return;}
+  if(!nearestRoadEntrance(transitGraph('road'),b.x,b.y,1.75)){notify('الموقف غير متصل بطريق؛ وصّله بالشبكة أولًا.');return;}
+  if(draft.stops.includes(b.id)){notify('هذا الموقف مضاف بالفعل للخط.');return;}
+  const previous=draft.stops.length?getStopBuilding(draft.stops[draft.stops.length-1]):null;
+  if(previous&& !Number.isFinite(roadDistanceBetweenPoints(previous,b,1.75,Infinity))){notify('الموقف غير متصل بالموقف السابق عبر شبكة الطرق.');return;}
+  draft.stops.push(b.id);notify(`تمت إضافة الموقف رقم ${draft.stops.length} إلى الخط.`);
+ }
+ if(action==='route-finish'){
+  const draft=state.transport.routeDraft;if(!draft||draft.stops.length<2){notify('الخط يحتاج موقفين متصلين على الأقل.');return;}
+  const route={id:state.nextId++,name:`خط ${TRANSIT_MODE_NAMES[draft.type]}`,type:draft.type,stopIds:[...draft.stops],paths:[],revision:-1,active:true,vehicleIds:[],waitingByStop:{},todayPassengers:0,todayRevenue:0,status:'جاهز'};
+  if(!rebuildTransitRoute(route)){notify('تعذّر إغلاق الخط؛ راجع اتصال كل المواقف بالطريق وببعضها.');return;}
+  state.transport.routes.push(route);state.transport.routeDraft=null;
+  const dispatched=dispatchTransitVehicles(route);notify(dispatched?`تم إنشاء الخط وإرسال ${dispatched} مركبة إليه.`:'تم إنشاء الخط. أضف مركبة من النوع نفسه أو أنتجها بالمصنع ثم أرسلها من وزارة النقل.');
+ }
+ if(action.startsWith('route-dispatch-')){const route=getTransitRoute(action.slice(15));if(!route){notify('الخط المطلوب غير موجود.');return;}const n=dispatchTransitVehicles(route);notify(n?`تم إرسال ${n} مركبة إلى الخط.`:'لا توجد مركبات متاحة من النوع المطلوب أو أن الخط غير متصل.');}
+ if(action.startsWith('route-toggle-')){const route=getTransitRoute(action.slice(13));if(route){route.active=route.active===false;notify(route.active?'تم تشغيل الخط.':'تم إيقاف الخط.');}}
+ if(action.startsWith('route-remove-')){const route=getTransitRoute(action.slice(13));if(route){state.vehicles.filter(v=>String(v.serviceRouteId)===String(route.id)).forEach(v=>{v.serviceRouteId=null;v.routeId=null;v.serviceDwell=0;v.route=[];v.routeIndex=0;v.routeRevision=-1;});state.transport.routes=state.transport.routes.filter(r=>r.id!==route.id);notify('تم حذف الخط وفك ارتباط مركباته.');}}
+ if(action==='close'){closeInfo();return;}if(action==='feed'){if(state.coins<8||state.food<3){notify('تحتاج 8 عملات و3 وحدات طعام.');return;}state.coins-=8;state.food-=3;addMood(3);notify('تم توفير الطعام للأسرة.');}
  if(action==='family'){if(state.coins<45||b.familySize>=6){notify('تحتاج 45 عملة، ولا يمكن أن يزيد البيت عن 6 أفراد.');return;}state.coins-=45;b.familySize=(b.familySize||0)+1;state.population++;state.people.push({id:state.nextId++,homeId:b.id,x:b.x,y:b.y,target:null,phase:Math.random()*6,role:'citizen',speed:.35});notify('انضم فرد جديد إلى الأسرة.');}
  if(action==='seed'){const crop=b.crop||'wheat',c=CROP[crop];if(state.coins<c.seed*5){notify('العملة لا تكفي لشراء البذور.');return;}state.coins-=c.seed*5;state.seeds+=15;b.seeded=true;b.growth=0;b.auto=true;notify(`تم شراء 15 كيس بذور ${c.name}. العمال سيبدؤون العمل عند توفر المياه.`);}
  if(action==='hire'){if(state.coins<35){notify('العملة غير كافية.');return;}state.coins-=35;b.workers=(b.workers||0)+1;state.people.push({id:state.nextId++,homeId:b.id,x:b.x,y:b.y,target:null,phase:Math.random()*6,role:'worker',task:'toWater',speed:.42});notify('تم توظيف عامل زراعي.');}
  if(action==='auto'){b.auto=b.auto===false?true:false;notify(b.auto?'تم تشغيل العمل الزراعي التلقائي.':'تم إيقاف العمل الزراعي التلقائي.');}
- if(action==='sell'){const marketPrice=state.sellPrice||12;let total=0;for(const k of ['grain','corn','rice','vegetable']){let q=state[k]||0;total+=q*marketPrice;state[k]=0;}if(total<=0){notify('المخزن فارغ. احصد المحاصيل أولًا.');return;}state.coins+=total;notify(`تم بيع المحاصيل مقابل ${moneyFmt(total)} عملة المملكة.`);}
+ if(action==='sell'){const marketPrice=state.sellPrice||12;let total=0;for(const k of ['grain','corn','rice','vegetable']){let q=state[k]||0;total+=q*marketPrice;state[k]=0;}for(const k of FOOD_GOODS){const q=state.goods?.[k]||0;total+=q*marketPrice;state.goods[k]=0;}if(total<=0){notify('المخزن فارغ. احصد المحاصيل أولًا.');return;}state.coins+=total;notify(`تم بيع المحاصيل مقابل ${moneyFmt(total)} عملة المملكة.`);}
  if(action==='recruit'){if(state.coins<65||state.food<2){notify('تحتاج 65 عملة و2 طعام لتجنيد جندي.');return;}state.coins-=65;state.food-=2;state.soldiers++;state.people.push({id:state.nextId++,homeId:b.id,x:b.x,y:b.y,target:null,phase:Math.random()*6,role:'soldier',speed:.35});notify('انضم جندي جديد إلى جيش المدينة.');}
  if(action==='train'){if(state.coins<100||state.soldiers<1){notify('تحتاج 100 عملة وجنديًا واحدًا على الأقل.');return;}state.coins-=100;state.soldiers+=Math.max(1,Math.round(state.soldiers*.2));notify('ارتفعت جاهزية الجيش.');}
  if(action==='exportwheat'||action==='exportcorn'){const country=$('trade-country')?.value||'السودان',crop=action==='exportwheat'?'grain':'corn',qty=Math.min(10,state[crop]||0);if(qty<1){notify('لا يوجد محصول كافٍ في المخزن للتصدير.');return;}const rate=(crop==='grain'?18:21)+(country==='السعودية'?4:country==='ليبيا'?2:0);state[crop]-=qty;const revenue=qty*rate;state.coins+=revenue;state.tradeExports=(state.tradeExports||0)+1;notify(`تم تصدير ${qty} وحدات إلى ${country} مقابل ${moneyFmt(revenue)} عملة.`);}
  if(action==='importseeds'){if(state.coins<90){notify('تحتاج 90 عملة لاستيراد البذور.');return;}state.coins-=90;state.seeds=(state.seeds||0)+25;state.tradeImports=(state.tradeImports||0)+1;notify('وصلت شحنة 25 كيس بذور إلى مخازن المدينة.');}
- if(action==='upgrade'){const cost=100*b.level;if(state.coins<cost){notify(`تحتاج ${cost} عملة للتطوير.`);return;}state.coins-=cost;b.level++;if(b.type==='farm')b.workers=(b.workers||2)+1;notify('تم تطوير المبنى وزيادة كفاءته.');}
+ if(action==='upgrade'){if((['busFactory','minibusFactory','tuktukFactory','taxiFactory','cow','sheep'].includes(b.type)||FOOD_FACTORY_RECIPES[b.type])&&(b.level||1)>=3){notify('وصل المصنع للمستوى الثالث بالفعل.');return;}const cost=100*b.level;if(state.coins<cost){notify(`تحتاج ${cost} عملة للتطوير.`);return;}state.coins-=cost;b.level++;if(b.type==='farm')b.workers=(b.workers||2)+1;notify('تم تطوير المبنى وزيادة كفاءته.');}
  recomputeCity();updateStats();save();updateInfo(b);}
 function defensePower(){return state.soldiers*4+count('police')*5+count('watch')*4+count('barracks')*2+state.security*3;}
 // catalogue
 function renderCatalogTabs(){const tabs=$('build-tabs');tabs.innerHTML='';CATEGORIES.forEach(c=>{const b=document.createElement('button');b.className='tab'+(c.id===activeCategory?' active':'');b.textContent=c.name;b.onclick=()=>{activeCategory=c.id;renderCatalogTabs();};tabs.appendChild(b);});renderCatalog();}
 function renderCatalog(){const cat=CATEGORIES.find(c=>c.id===activeCategory),box=$('catalog');box.innerHTML='';cat.items.forEach(([type,icon,name,cost])=>{const b=document.createElement('button');b.className='item-card';b.innerHTML=`<div class="item-icon">${icon}</div><div class="item-name">${name}</div><div class="item-cost">${cost===2?'2 عملة لكل قطعة':cost.toLocaleString('en-US')+' عملة'}</div>`;b.onclick=()=>selectTool(type,name,cost);box.appendChild(b);});}
-function selectTool(type,name,cost){activeTool=type;$('build-status').textContent=type==='road'?'اسحب لرسم طريق السيارات. كل قطعة تكلف عملتين.':type==='sidewalk'?'اسحب بجانب طريق السيارات لرسم رصيف المشاة. كل قطعة تكلف عملة واحدة.':type==='rail'?'اسحب لرسم سكة حديد. كل قطعة تكلف عملتين.':type==='car'||type==='bus'?'اضغط فوق طريق السيارات لإضافة وسيلة المواصلات.':`الأداة المختارة: ${name}. اضغط على الأرض لوضعها. يمكنك تكرار البناء دون إعادة الاختيار.`;$('build-drawer').classList.remove('open');notify(type==='road'?'اسحب لرسم طريق السيارات.':type==='sidewalk'?'اسحب بجانب الطريق لرسم الرصيف.':type==='rail'?'اسحب لرسم سكة الحديد.':`تم اختيار ${name}. اضغط على الأرض للبناء.`);}
+function selectTool(type,name,cost){activeTool=type;$('build-status').textContent=type==='road'?'اسحب لرسم طريق السيارات. كل قطعة تكلف عملتين.':type==='sidewalk'?'اسحب بجانب طريق السيارات لرسم رصيف المشاة. كل قطعة تكلف عملة واحدة.':type==='rail'?'اسحب لرسم سكة حديد. كل قطعة تكلف عملتين.':['car','bus','minibus','tuktuk','taxi'].includes(type)?'اضغط فوق طريق السيارات لإضافة وسيلة المواصلات.':`الأداة المختارة: ${name}. اضغط على الأرض لوضعها. يمكنك تكرار البناء دون إعادة الاختيار.`;$('build-drawer').classList.remove('open');notify(type==='road'?'اسحب لرسم طريق السيارات.':type==='sidewalk'?'اسحب بجانب الطريق لرسم الرصيف.':type==='rail'?'اسحب لرسم سكة الحديد.':`تم اختيار ${name}. اضغط على الأرض للبناء.`);}
 $('build-toggle').onclick=()=>{$('build-drawer').classList.toggle('open');if($('build-drawer').classList.contains('open')){activeTool=null;renderCatalogTabs();}};$('close-drawer').onclick=()=>$('build-drawer').classList.remove('open');$('cancel-tool').onclick=()=>{activeTool=null;notify('تم إلغاء أداة البناء.');};$('close-info').onclick=closeInfo;
 // map inputs
 function clientToCanvas(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
-function placeAtWorld(p){const x=Math.round(p.x),y=Math.round(p.y),existing=nearestBuilding(x,y);if(existing&&(!activeTool||dist(existing,{x,y})<.9)){updateInfo(existing);return;}if(!activeTool){closeInfo();return;}if(activeTool==='road'){placeRoad(x,y);}else if(activeTool==='sidewalk'){placeSidewalk(x,y);}else if(activeTool==='rail'){placeRail(x,y);}else if(activeTool==='car'||activeTool==='bus'||activeTool==='train'){placeVehicle(activeTool,x,y);}else addBuilding(activeTool,x,y);recomputeCity();updateStats();save();}
+function placeAtWorld(p){const x=Math.round(p.x),y=Math.round(p.y),existing=nearestBuilding(x,y);if(existing&&(!activeTool||dist(existing,{x,y})<.9)){updateInfo(existing);return;}if(!activeTool){closeInfo();return;}if(activeTool==='road'){placeRoad(x,y);}else if(activeTool==='sidewalk'){placeSidewalk(x,y);}else if(activeTool==='rail'){placeRail(x,y);}else if(['car','bus','minibus','tuktuk','taxi','train'].includes(activeTool)){placeVehicle(activeTool,x,y);}else addBuilding(activeTool,x,y);recomputeCity();updateStats();save();}
 function roadLine(a,b,kind='road'){let x0=Math.round(a.x),y0=Math.round(a.y),x1=Math.round(b.x),y1=Math.round(b.y);let dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;for(let n=0;n<220;n++){if(kind==='rail')placeRail(x0,y0);else if(kind==='sidewalk')placeSidewalk(x0,y0);else placeRoad(x0,y0);if(x0===x1&&y0===y1)break;let e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}}
 canvas.addEventListener('pointerdown',e=>{const p=clientToCanvas(e);pointerMap.set(e.pointerId,p);if(pointerMap.size===2){const a=[...pointerMap.values()];drag={mode:'pinch',distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom};return;}const w=screenToWorld(p.x,p.y);if(activeTool==='road'||activeTool==='sidewalk'||activeTool==='rail'){drag={mode:'draw',start:w,current:w};canvas.setPointerCapture(e.pointerId);}else if(activeTool){drag={mode:'place',start:w,screen:p};canvas.setPointerCapture(e.pointerId);}else{drag={mode:'pan',screen:p,camera:{...camera},moved:false};canvas.setPointerCapture(e.pointerId);}});
 canvas.addEventListener('pointermove',e=>{const p=clientToCanvas(e);if(pointerMap.has(e.pointerId))pointerMap.set(e.pointerId,p);if(pointerMap.size===2&&drag?.mode==='pinch'){const a=[...pointerMap.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoom=clamp(drag.zoom*d/Math.max(1,drag.distance),.55,2.3);return;}if(!drag)return;const w=screenToWorld(p.x,p.y);if(drag.mode==='draw')drag.current=w;if(drag.mode==='pan'){const dx=p.x-drag.screen.x,dy=p.y-drag.screen.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;camera.x=drag.camera.x-dx/(TILE_W*.5*zoom);camera.y=drag.camera.y-dy/(TILE_H*.5*zoom);}hoverWorld=w;});
@@ -189,14 +540,177 @@ $('center-camera').onclick=centerOnHQ;function centerOnHQ(){const h=state?.build
 document.querySelectorAll('[data-move]').forEach(b=>{const dir=b.dataset.move;const move=()=>{const d={up:[0,-2],down:[0,2],left:[-2,0],right:[2,0]}[dir];camera.x+=d[0];camera.y+=d[1];};b.addEventListener('pointerdown',e=>{e.preventDefault();move();b._timer=setInterval(move,95);});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(b._timer)));});
 window.addEventListener('keydown',e=>{if(!$('game').classList.contains('active'))return;if(['ArrowUp','w','W'].includes(e.key)){camera.y-=1.2;}if(['ArrowDown','s','S'].includes(e.key)){camera.y+=1.2;}if(['ArrowLeft','a','A'].includes(e.key)){camera.x-=1.2;}if(['ArrowRight','d','D'].includes(e.key)){camera.x+=1.2;}if(e.key==='Escape'){activeTool=null;$('build-drawer').classList.remove('open');closeInfo();}});
 // moving citizens, working farmers, and vehicles
-function movePeople(dt){const roads=(state.sidewalks&&state.sidewalks.length)?state.sidewalks:state.roads;state.people.forEach(p=>{if(p.role==='worker'){const farm=state.buildings.find(b=>b.id===p.homeId&&b.type==='farm');if(farm){const sources=state.buildings.filter(s=>['water','tank','well'].includes(s.type));sources.sort((a,b)=>dist(a,farm)-dist(b,farm));const source=sources[0]&&dist(sources[0],farm)<13?sources[0]:null;if(!source){p.target={x:farm.x,y:farm.y};p.task='waiting';}else{if(!p.target){p.task='toWater';p.target={x:source.x,y:source.y};}if(dist(p,p.target)<.28){if(p.task==='toWater'||p.task==='waiting'){p.task='toField';p.target={x:farm.x,y:farm.y};}else{p.task='toWater';p.target={x:source.x,y:source.y};}}}}}else if(roads.length){if(!p.target||dist(p,p.target)<.12){const home=state.buildings.find(b=>b.id===p.homeId);const nearby=roads.filter(r=>!home||dist(r,home)<14);const route=nearby.length?nearby:roads;p.target=route[Math.floor(Math.random()*route.length)];}}const d=p.target?dist(p,p.target):0;if(d>.02){p.x+=(p.target.x-p.x)/d*p.speed*dt;p.y+=(p.target.y-p.y)/d*p.speed*dt;}p.phase=(p.phase||0)+dt*4;});}
-function moveVehicles(dt){state.vehicles.forEach(v=>{const roads=v.type==='train'?state.railways:state.roads;if(roads.length<2)return;if(!v.target||dist(v,v.target)<.2){v.target=roads[Math.floor(Math.random()*roads.length)];}const dx=v.target.x-v.x,dy=v.target.y-v.y,d=Math.hypot(dx,dy);if(d>.05){v.x+=dx/d*v.speed*dt;v.y+=dy/d*v.speed*dt;}});}
+// ===== PEDESTRIAN ROUTING HELPERS =====
+function movePedestrianToward(person,target,budget){
+ const dx=target.x-person.x,dy=target.y-person.y,d=Math.hypot(dx,dy);
+ if(d<=.08){person.x=target.x;person.y=target.y;return true;}
+ const step=Math.min(d,Math.max(0,budget));if(step>0){person.x+=dx/d*step;person.y+=dy/d*step;}
+ if(step>=d-.001){person.x=target.x;person.y=target.y;return true;}return false;
+}
+function planPedestrianTrip(person,graph){
+ const home=state.buildings.find(b=>b.id===person.homeId&&HT.includes(b.type));if(!home)return false;
+ let homeNode=graph.nodes.get(person.walkHomeNode||'');if(!homeNode){homeNode=nearestTransitNode(graph,home.x,home.y,1.75);if(!homeNode)return false;person.walkHomeNode=homeNode.key;}
+ const reachable=transitDistanceMap(graph,homeNode.key,10),choices=[...reachable.entries()].filter(([key,d])=>key!==homeNode.key&&d>=2.5&&d<=9);
+ if(!choices.length)return false;
+ const choice=choices[Math.floor(Math.random()*choices.length)],path=findTransitPath(graph,homeNode.key,choice[0]);if(!path||path.length<2)return false;
+ person.walkDestinationNode=choice[0];person.walkRoute=path;person.walkRouteIndex=1;person.walkLeg='outbound';person.walkDwell=0;person.walkRevision=transitRevision;return true;
+}
+function advancePedestrian(person,dt,graph){
+ const home=state.buildings.find(b=>b.id===person.homeId&&HT.includes(b.type));if(!home)return;
+ if(!graph.nodes.size){person.walkLeg='waiting-sidewalk';person.walkRoute=[];return;}
+ let homeNode=graph.nodes.get(person.walkHomeNode||'');
+ if(!homeNode){homeNode=nearestTransitNode(graph,home.x,home.y,1.75);if(!homeNode){person.walkLeg='waiting-sidewalk';person.walkRoute=[];return;}person.walkHomeNode=homeNode.key;person.walkLeg='home';person.walkRoute=[];}
+ const budget=Math.max(0,(person.speed||.38)*dt);
+ if(person.walkLeg==='waiting-sidewalk'){const current=nearestTransitNode(graph,person.x,person.y,1.3),path=current&&findTransitPath(graph,current.key,person.walkHomeNode);if(path){person.walkRoute=path;person.walkRouteIndex=path.length>1?1:path.length;person.walkLeg='returning';person.walkRevision=transitRevision;}else return;}
+ if(person.walkLeg==='home'||!person.walkLeg){if(movePedestrianToward(person,home,budget))person.walkLeg='approach';return;}
+ if(person.walkLeg==='approach'){
+  if(movePedestrianToward(person,homeNode,budget)){
+   if(!planPedestrianTrip(person,graph))person.walkLeg='home';
+  }return;
+ }
+ if(person.walkLeg==='rest'){
+  person.walkDwell=Math.max(0,(person.walkDwell||0)-dt);
+  if(person.walkDwell<=0){const current=nearestTransitNode(graph,person.x,person.y,1.3),path=current&&findTransitPath(graph,current.key,person.walkHomeNode);if(path){person.walkRoute=path;person.walkRouteIndex=path.length>1?1:path.length;person.walkLeg='returning';person.walkRevision=transitRevision;}else person.walkLeg='waiting-sidewalk';}
+  return;
+ }
+ if(['outbound','returning'].includes(person.walkLeg)&&person.walkRevision!==transitRevision){
+  const current=nearestTransitNode(graph,person.x,person.y,1.3),target=person.walkLeg==='returning'?person.walkHomeNode:person.walkDestinationNode,path=current&&target&&findTransitPath(graph,current.key,target);
+  if(path){person.walkRoute=path;person.walkRouteIndex=path.length>1?1:path.length;person.walkRevision=transitRevision;}
+  else{person.walkRoute=[];person.walkLeg='waiting-sidewalk';person.walkRevision=transitRevision;}
+ }
+ const route=person.walkRoute||[];let remaining=budget,guard=0;
+ while(remaining>.0001&&person.walkRouteIndex<route.length&&guard++<10){
+  const node=graph.nodes.get(route[person.walkRouteIndex]);if(!node){person.walkRevision=-1;break;}
+  const dx=node.x-person.x,dy=node.y-person.y,d=Math.hypot(dx,dy);if(d<=.0001){person.x=node.x;person.y=node.y;person.walkRouteIndex++;continue;}
+  const step=Math.min(d,remaining);person.x+=dx/d*step;person.y+=dy/d*step;remaining-=step;
+  if(step>=d-.001){person.x=node.x;person.y=node.y;person.walkRouteIndex++;}else break;
+ }
+ if(person.walkRouteIndex>=route.length){
+  if(person.walkLeg==='outbound'){person.walkLeg='rest';person.walkDwell=1.2;}
+  else if(person.walkLeg==='returning'){person.walkLeg='home';person.walkRoute=[];person.walkRouteIndex=0;}
+ }
+}
+function movePeople(dt){
+ const graph=transitGraph('walk');
+ for(const person of state.people||[]){
+  if(person.role==='worker')continue;
+  advancePedestrian(person,dt,graph);person.phase=(person.phase||0)+dt*4;
+ }
+}
+// ===== END PEDESTRIAN ROUTING HELPERS =====
+function moveVehicles(dt){
+ if(!state.vehicles.length)return;
+ for(const v of state.vehicles){
+  if(v.serviceRouteId&&moveTransitVehicle(v,dt))continue;
+  const kind=v.type==='train'?'train':'road',graph=transitGraph(kind);
+  if(graph.nodes.size<2){v.stalled=true;v.route=[];continue;}
+  const routeValid=Array.isArray(v.route)&&v.route.length>1&&v.route.slice(Math.max(0,(v.routeIndex||1)-1)).every(k=>graph.nodes.has(k));
+  if(v.routeRevision!==transitRevision||!routeValid){
+   const start=nearestTransitNode(graph,v.x,v.y,.76);
+   if(!start){v.stalled=true;v.route=[];v.routeIndex=0;v.routeRevision=transitRevision;continue;}
+   if(!assignVehicleRoute(v,graph,start.key))continue;
+  }
+  if(v.stalled||!v.route||v.routeIndex>=v.route.length){
+   const current=nearestTransitNode(graph,v.x,v.y,.76);
+   if(!current||!assignVehicleRoute(v,graph,current.key))continue;
+  }
+  if(v.yieldTo!==undefined&&v.yieldTo!==null){
+   const leader=state.vehicles.find(o=>o.id===v.yieldTo),yieldNode=graph.nodes.get(v.yieldAt);
+   if(leader&&yieldNode&&Math.hypot(leader.x-yieldNode.x,leader.y-yieldNode.y)<.8)continue;
+   v.yieldTo=null;v.yieldAt=null;
+  }
+  let budget=Math.max(0,(v.speed||.5)*dt),guard=0;
+  // Nearby vehicles reduce speed; entering an occupied road tile is never allowed.
+  const nearby=state.vehicles.reduce((n,o)=>n+(o!==v&&o.type===v.type&&dist(o,v)<.85?1:0),0);
+  budget*=Math.max(.35,1-nearby*.18);
+  while(budget>.0001&&v.routeIndex<v.route.length&&guard++<12){
+   const target=graph.nodes.get(v.route[v.routeIndex]);if(!target){v.routeRevision=-1;break;}
+   const blocker=state.vehicles.find(o=>o!==v&&o.type===v.type&&Math.hypot(o.x-target.x,o.y-target.y)<.8);
+   if(blocker){
+    const fromKey=v.route[Math.max(0,(v.routeIndex||1)-1)],otherFromKey=blocker.route&&blocker.route[Math.max(0,(blocker.routeIndex||1)-1)];
+    const reciprocal=!!(fromKey&&otherFromKey&&blocker.route&&blocker.route[blocker.routeIndex]===fromKey&&v.route[v.routeIndex]===otherFromKey);
+    // Deterministic right-of-way: the lower id goes first; the other waits until it clears the shared tile.
+    if(reciprocal&&Number(v.id)>Number(blocker.id)){v.yieldTo=blocker.id;v.yieldAt=fromKey;break;}
+    if(!reciprocal)break;
+   }
+   const dx=target.x-v.x,dy=target.y-v.y,d=Math.hypot(dx,dy),fromKey=v.route[Math.max(0,(v.routeIndex||1)-1)],fromNode=graph.nodes.get(fromKey),signal=trafficSignalAtNode(target.key);
+   if(signal&&d<=.38&&!trafficSignalAllows(signal,fromNode,target,state.simTime||0)){v.signalWait=(v.signalWait||0)+dt;break;}
+   v.signalWait=0;
+   if(d<=.0001){v.x=target.x;v.y=target.y;v.routeIndex++;continue;}
+   const step=Math.min(d,budget);v.x+=dx/d*step;v.y+=dy/d*step;budget-=step;
+   if(step>=d-.0001){v.x=target.x;v.y=target.y;v.routeIndex++;}else break;
+  }
+  if(v.routeIndex>=v.route.length){const current=nearestTransitNode(graph,v.x,v.y,.1);if(current)assignVehicleRoute(v,graph,current.key);}
+ }
+}
 function updateFarm(b,dt){if(b.auto===false||!b.seeded)return;const waterSource=state.buildings.some(s=>['water','tank','well'].includes(s.type)&&dist(s,b)<13);if(!waterSource){return;}b.growth=(b.growth||0)+dt/Math.max(20,CROP[b.crop||'wheat'].time);if(b.growth>=1){const crop=b.crop||'wheat';b.stock=(b.stock||0)+12+(b.workers||0)*2;b.harvests=(b.harvests||0)+1;b.growth=0;state[crop==='wheat'?'grain':crop]+=b.stock;state.food+=4;b.stock=0;state.seeds=Math.max(0,state.seeds-2);b.seeded=state.seeds>0;if(b.seeded){notify(`🌾 العمال حصدوا ${CROP[crop].name} وأعادوا زراعته تلقائيًا.`);}else{notify(`🌾 تم الحصاد. مخزون البذور انتهى؛ اشترِ بذورًا جديدة.`);}}}
 function addMood(n){state.mood=clamp((state.mood||0)+n,-30,15);}
-function dayTick(){state.day++;state.mood=Math.sign(state.mood||0)*Math.max(0,Math.abs(state.mood||0)-3);const homes=state.buildings.filter(b=>HT.includes(b.type));const useFood=Math.ceil(state.population/5);if(state.food<useFood){const need=useFood-state.food;for(const k of ['grain','corn','rice','vegetable']){const take=Math.min(need,state[k]||0);state[k]-=take;state.food+=take;if(state.food>=useFood)break;}}if(state.food>=useFood){state.food-=useFood;}else{addMood(-12);notify('⚠️ مخزون الطعام لا يكفي الأسر.');}if(state.water<45&&state.population>0){addMood(-6);}if(state.soldiers){const armyFood=Math.ceil(state.soldiers/5);state.food=Math.max(0,state.food-armyFood);state.coins=Math.max(0,state.coins-state.soldiers*2);}
- state.coins+=count('company')*45+homes.length*state.tax*2;if(count('market')&&state.grain+state.corn+state.rice+state.vegetable>0){/* market awaits manual sale */}if(state.day>=state.nextThreat){const threat=25+state.day*3;if(defensePower()>=threat){state.coins+=220;addMood(4);notify('🛡️ نجح جيشك في حماية المدينة من التهديد الخارجي. +220 عملة.');}else{state.coins=Math.max(0,state.coins-180);addMood(-12);notify('⚠️ حدث اضطراب على أطراف المدينة. قوّي الجيش وخدمات الأمان.');}state.nextThreat=state.day+3;}
+function nearestFishingCage(harbor){return state.buildings.filter(b=>b.type==='fishCage'&&isRiverCell(b.x,b.y)).sort((a,b)=>Math.abs(a.y-harbor.y)-Math.abs(b.y-harbor.y))[0]||null;}
+function updateFishing(dt){
+ const fishingTuning=(typeof GAME_CONFIG!=='undefined'&&GAME_CONFIG.fishing)||{maximumCageStock:50,regenerationPerSecond:.14,catchPerTrip:6,boatSpeed:.82};
+ for(const cage of state.buildings.filter(b=>b.type==='fishCage')){if(!isRiverCell(cage.x,cage.y))continue;const max=cage.maxStock||fishingTuning.maximumCageStock;cage.stock=Math.min(max,(cage.stock||0)+dt*fishingTuning.regenerationPerSecond);}
+ for(const boat of state.boats||[]){
+  const harbor=state.buildings.find(b=>b.id===boat.harborId&&b.type==='harbor');if(!harbor)continue;
+  let cage=state.buildings.find(b=>b.id===boat.cageId&&b.type==='fishCage');if(!cage){cage=nearestFishingCage(harbor);boat.cageId=cage?.id||null;}
+  if(!cage)continue;
+  const targetY=boat.phase==='toCage'?cage.y:harbor.y,delta=targetY-boat.y,step=Math.min(Math.abs(delta),Math.max(.001,(boat.speed||fishingTuning.boatSpeed)*dt));
+  if(Math.abs(delta)>.02){boat.y+=Math.sign(delta)*step;boat.x=riverCenterAt(boat.y);continue;}
+  boat.y=targetY;boat.x=riverCenterAt(targetY);
+  if(boat.phase==='toCage'){
+   const catchAmount=Math.min(fishingTuning.catchPerTrip,Math.floor(cage.stock||0));cage.stock=Math.max(0,(cage.stock||0)-catchAmount);boat.caught=(boat.caught||0)+catchAmount;boat.phase='toHarbor';
+  }else{
+   const delivered=Math.max(0,Math.floor(boat.caught||0));state.goods=state.goods||{};state.goods.fish=(state.goods.fish||0)+delivered;harbor.totalFish=(harbor.totalFish||0)+delivered;boat.trips=(boat.trips||0)+1;boat.caught=0;boat.phase='toCage';
+  }
+ }
+}
+function foodFactoryCanRun(factory,recipe){
+ const goods=state.goods||{};
+ for(const [key,amount] of Object.entries(recipe.inputs||{})){const available=key in state?Number(state[key])||0:Number(goods[key])||0;if(available<amount)return false;}
+ if(recipe.livestock){const total=(state.animals||[]).filter(a=>a.type===recipe.livestock.type).reduce((n,a)=>n+(Number(a.count)||0),0);if(total<(recipe.livestock.amount||1))return false;}
+ return true;
+}
+function consumeFoodFactoryInputs(factory,recipe){
+ if(!foodFactoryCanRun(factory,recipe))return false;
+ for(const [key,amount] of Object.entries(recipe.inputs||{})){if(key in state)state[key]-=amount;else{state.goods=state.goods||{};state.goods[key]=(state.goods[key]||0)-amount;}}
+ if(recipe.livestock?.consume){let remaining=recipe.livestock.consume;for(const animal of state.animals.filter(a=>a.type===recipe.livestock.type)){const take=Math.min(remaining,Number(animal.count)||0);animal.count-=take;remaining-=take;if(remaining<=0)break;}state.animals=state.animals.filter(a=>(a.count||0)>0);}
+ return true;
+}
+function updateFoodFactories(dt){
+ const graph=transitGraph('road');
+ for(const factory of state.buildings.filter(b=>FOOD_FACTORY_RECIPES[b.type])){
+  const recipe=FOOD_FACTORY_RECIPES[factory.type];
+  if((factory.queue||0)<1||(factory.workers||0)<1)continue;
+  if(!nearestRoadEntrance(graph,factory.x,factory.y,1.75))continue;
+  if(!foodFactoryCanRun(factory,recipe)){factory.inputBlocked=true;factory.progress=Math.min(factory.progress||0,.99);continue;}
+  factory.inputBlocked=false;
+  factory.progress=(factory.progress||0)+dt*(factory.workers||1)*(factory.level||1)/recipe.time;
+  if(factory.progress<1)continue;
+  if(!consumeFoodFactoryInputs(factory,recipe)){factory.progress=.99;factory.inputBlocked=true;continue;}
+  state.goods=state.goods||{};
+  state.goods[recipe.output]=(state.goods[recipe.output]||0)+recipe.amount;
+  factory.progress-=1;factory.queue=Math.max(0,(factory.queue||0)-1);factory.produced=(factory.produced||0)+1;
+  notify(`اكتملت دورة ${recipe.name}: ${recipe.amount} وحدة ${FOOD_GOOD_NAMES[recipe.output]}.`);
+ }
+}
+function updateFactories(dt){const mapping={busFactory:'bus',minibusFactory:'minibus',tuktukFactory:'tuktuk',taxiFactory:'taxi'};for(const factory of state.buildings.filter(b=>mapping[b.type])){if((factory.queue||0)<1||(factory.workers||0)<1)continue;const entrance=nearestRoadEntrance(transitGraph('road'),factory.x,factory.y,1.75);if(!entrance)continue;factory.progress=(factory.progress||0)+dt*(factory.workers||1)*(factory.level||1)/55;if(factory.progress<1)continue;factory.progress-=1;factory.queue--;const type=mapping[factory.type],graph=transitGraph('road'),start=entrance.node.key,vehicle={id:state.nextId++,type,x:entrance.node.x,y:entrance.node.y,phase:0,target:null,speed:({bus:.48,minibus:.58,tuktuk:.72,taxi:.82})[type],route:[],routeIndex:0,routeRevision:transitRevision,stalled:false};if(assignVehicleRoute(vehicle,graph,start)){state.vehicles.push(vehicle);factory.produced=(factory.produced||0)+1;notify(`خرجت مركبة ${type==='bus'?'أتوبيس':type==='minibus'?'ميكروباص':type==='tuktuk'?'توك توك':'تاكسي'} من المصنع وبدأت السير على الطريق.`);}else{factory.queue++;factory.progress=0;}}}
+// Transit revenue is now recorded at actual station boarding; the legacy population-only estimate was removed.
+function updateLivestockDay(){
+ const tuning=(typeof GAME_CONFIG!=='undefined'&&GAME_CONFIG.livestock)||{feedPerAnimalDivisor:4,healthGainWhenFed:7,healthLossWhenHungry:14,baseCapacity:6,capacityPerLevel:2,reproductionDays:3};
+ for(const herd of state.animals||[]){
+  const pen=state.buildings.find(b=>b.id===herd.penId&&b.type===herd.type)||state.buildings.filter(b=>b.type===herd.type).sort((a,c)=>dist(a,herd)-dist(c,herd))[0];
+  if(!pen||!(herd.count>0))continue;
+  herd.penId=pen.id;const feedNeed=Math.max(1,Math.ceil(herd.count/tuning.feedPerAnimalDivisor));let fed=false;
+  for(const key of ['corn','grain','vegetable']){if((state[key]||0)>=feedNeed){state[key]-=feedNeed;fed=true;break;}}
+  herd.health=clamp((herd.health??100)+(fed?tuning.healthGainWhenFed:-tuning.healthLossWhenHungry),0,100);
+  if(fed){herd.breedDays=(herd.breedDays||0)+1;const capacity=tuning.baseCapacity+(pen.level||1)*tuning.capacityPerLevel;if(herd.breedDays>=tuning.reproductionDays&&herd.count<capacity&&herd.health>=60){herd.count++;herd.breedDays=0;}}
+  else if(herd.health<=0){herd.count=Math.max(0,herd.count-1);herd.health=herd.count?28:0;herd.breedDays=0;}
+ }
+ state.animals=(state.animals||[]).filter(a=>(a.count||0)>0);
+}
+function dayTick(){state.day++;state.mood=Math.sign(state.mood||0)*Math.max(0,Math.abs(state.mood||0)-3);updateLivestockDay();const homes=state.buildings.filter(b=>HT.includes(b.type));const useFood=Math.ceil(state.population/5);if(state.food<useFood){let need=useFood-state.food;for(const [good,value] of [['bread',1],['milk',1],['juice',1],['snacks',1],['sauce',1],['meat',2],['cannedFish',2]]){const stock=state.goods?.[good]||0,take=Math.min(stock,Math.ceil(need/value));if(take>0){state.goods[good]-=take;const supplied=Math.min(need,take*value);state.food+=supplied;need-=supplied;}if(need<=0)break;}for(const k of ['grain','corn','rice','vegetable']){if(need<=0)break;const take=Math.min(need,state[k]||0);state[k]-=take;state.food+=take;need-=take;}}if(state.food>=useFood){state.food-=useFood;}else{addMood(-12);notify('⚠️ مخزون الطعام لا يكفي الأسر.');}if(state.water<45&&state.population>0){addMood(-6);}if(state.soldiers){const armyFood=Math.ceil(state.soldiers/5);state.food=Math.max(0,state.food-armyFood);state.coins=Math.max(0,state.coins-state.soldiers*2);}
+ state.coins+=count('company')*45+homes.length*state.tax*2;state.coins=Math.max(0,state.coins-state.buildings.filter(b=>['busFactory','minibusFactory','tuktukFactory','taxiFactory'].includes(b.type)||FOOD_FACTORY_RECIPES[b.type]||b.type==='harbor').reduce((n,b)=>n+(b.workers||0)*3,0));updateTransitEconomy();if(count('market')&&state.grain+state.corn+state.rice+state.vegetable>0){/* market awaits manual sale */}if(state.day>=state.nextThreat){const threat=25+state.day*3;if(defensePower()>=threat){state.coins+=220;addMood(4);notify('🛡️ نجح جيشك في حماية المدينة من التهديد الخارجي. +220 عملة.');}else{state.coins=Math.max(0,state.coins-180);addMood(-12);notify('⚠️ حدث اضطراب على أطراف المدينة. قوّي الجيش وخدمات الأمان.');}state.nextThreat=state.day+3;}
  recomputeCity();updateStats();save();}
-function update(dt){if(!state||paused)return;state.seconds+=dt;movePeople(dt);moveVehicles(dt);state.buildings.filter(b=>b.type==='farm').forEach(b=>updateFarm(b,dt));if(state.seconds>=75){state.seconds-=75;dayTick();}if(state.seconds>0&&Math.floor(state.seconds*10)%100===0)updateStats();}
+function update(dt){if(!state||paused)return;state.seconds+=dt;movePeople(dt);updateFactories(dt);updateFoodFactories(dt);updateFishing(dt);moveVehicles(dt);state.buildings.filter(b=>b.type==='farm').forEach(b=>updateFarm(b,dt));if(state.seconds>=75){state.seconds-=75;dayTick();}if(state.seconds>0&&Math.floor(state.seconds*10)%100===0)updateStats();}
 function loop(ts){if(!state)return;if(!lastFrame)lastFrame=ts;let dt=Math.min(.06,(ts-lastFrame)/1000);lastFrame=ts;update(dt);draw();raf=requestAnimationFrame(loop);}function startLoop(){cancelAnimationFrame(raf);lastFrame=0;raf=requestAnimationFrame(loop);}
 function openPolicies(){if(!state)return;const lv=cityLevels();const body=`<p><b>مستوى الطرق والمواصلات:</b> ${lv.roads.rank}/10 — ${lv.roads.detail}.</p><p><b>مستوى الزراعة والغذاء:</b> ${lv.farm.rank}/10 — ${lv.farm.detail}.</p><p><b>مستوى السياسة والدفاع:</b> ${lv.policy.rank}/10 — قوة الدفاع ${defensePower()}.</p><p><b>سعادة السكان:</b> ${state.happiness}% — المستوى ${lv.happy.rank}/10.</p><p>الضرائب الحالية: <b>${state.tax}%</b>. تزداد الإيرادات مع الضرائب، لكن المبالغة تقلل رضا السكان.</p><p>حالة الخدمات: كهرباء ${state.power}% · مياه ${state.water}% · غاز ${state.gas}%.</p><p>كل يوم داخل اللعبة يستهلك السكان الطعام والمياه، ويستهلك الجيش جزءًا من الطعام والعملة. تابع موعد التهديد القادم وقوّ الدفاع قبل وصوله.</p><div class="info-actions"><button id="pause-game">${paused?'▶ استئناف المحاكاة':'⏸ إيقاف مؤقت'}</button><button class="alt" id="event-log">📜 سجل الأحداث</button></div>`;openModal('📊 لوحة إدارة المدينة',body,()=>{});$('pause-game').onclick=()=>{paused=!paused;$('pause-game').textContent=paused?'▶ استئناف المحاكاة':'⏸ إيقاف مؤقت';};$('event-log').onclick=()=>notify(`اليوم ${state.day}: السكان ${state.population}، الجيش ${state.soldiers}، الأمان ${state.security}/10.`);}
 function openModal(title,html,confirm){$('modal-title').textContent=title;$('modal-content').innerHTML=html;$('modal-bg').classList.add('open');$('modal-confirm').onclick=()=>{confirm?.();$('modal-bg').classList.remove('open');};$('modal-cancel').onclick=()=>$('modal-bg').classList.remove('open');}
@@ -308,7 +822,25 @@ function drawPower(p){const z=zoom,x=p.x,g=p.y-3*z;plot(x,p.y,32);
  if(Math.floor(Date.now()/200)%4===0){ctx.strokeStyle='#FFE45C';ctx.lineWidth=2.5*z;ctx.beginPath();ctx.moveTo(x-3*z,g-52*z);ctx.lineTo(x+3*z,g-44*z);ctx.lineTo(x-2*z,g-42*z);ctx.lineTo(x+4*z,g-33*z);ctx.stroke();}
 }
 function drawServiceSprite(p,type,b){const z=zoom;
-  if(type==='farm'){
+  if(type==='transportHQ'||type==='busstop'||['busFactory','minibusFactory','tuktukFactory','taxiFactory'].includes(type)){
+    const w=type==='transportHQ'?58:type==='busstop'?44:51,h=type==='transportHQ'?39:type==='busstop'?29:35;
+    pixelShadow(p,w*.75);
+    pPoly([{x:p.x-w/2*z,y:p.y-7*z},{x:p.x,y:p.y-17*z},{x:p.x+w/2*z,y:p.y-7*z},{x:p.x,y:p.y+3*z}],'#8b9f7c','#50664c');
+    pRect(p.x-w/2*z,p.y-h*z,w*z,h*z,type==='busstop'?'#d8d2b9':type==='transportHQ'?'#bac8b4':'#b9b4a0');
+    pRect(p.x-w/2*z,p.y-h*z,w*z,5*z,type==='busstop'?'#e0b24e':type==='transportHQ'?'#3e7ea0':'#9b6f48');
+    pRect(p.x-7*z,p.y-19*z,14*z,19*z,'#694d39');
+    for(let i=0;i<2;i++){pRect(p.x+(-w/2+8+i*20)*z,p.y-(h-9)*z,10*z,9*z,'#5f9bb0');pRect(p.x+(-w/2+9+i*20)*z,p.y-(h-8)*z,8*z,2*z,'#c3e0df');}
+    if(type==='busstop'){pRect(p.x+14*z,p.y-39*z,3*z,31*z,'#5e6655');pRect(p.x+8*z,p.y-43*z,15*z,5*z,'#e0b34f');pRect(p.x-14*z,p.y-9*z,28*z,3*z,'#6d6252');}
+    if(type==='transportHQ')pText('النقل',p.x,p.y-5*z,7,'#fff4d0');
+    if(type.endsWith('Factory'))pText('مصنع',p.x,p.y-5*z,7,'#fff4d0');
+  } else if(FOOD_FACTORY_RECIPES[type]){
+    const palette={mill:['#b7a07b','#8a6b49','#d6bf8e'],bakery:['#c78a62','#8b5940','#e4b47b'],dairy:['#a9c6c6','#648f9a','#d8e7dc'],juiceFactory:['#d39b55','#9d653c','#ebc36c'],snackFactory:['#c79b63','#8a643f','#e5c986'],sauceFactory:['#b87861','#80483e','#d79b78'],meatFactory:['#b9a49a','#81665d','#ddc4ae'],fishCannery:['#83aeb0','#4e777b','#c1d9d5']}[type]||['#b8b49e','#8c8b79','#d6cfb2'];
+    pixelShadow(p,28);pPoly([{x:p.x-25*z,y:p.y-7*z},{x:p.x,y:p.y-22*z},{x:p.x+25*z,y:p.y-7*z},{x:p.x,y:p.y+7*z}],palette[0],palette[1]);pRect(p.x-21*z,p.y-31*z,42*z,25*z,palette[0]);pRect(p.x-24*z,p.y-36*z,48*z,7*z,palette[1]);pRect(p.x-18*z,p.y-26*z,13*z,10*z,'#548b9b');pRect(p.x+4*z,p.y-26*z,13*z,10*z,'#548b9b');pRect(p.x-5*z,p.y-14*z,10*z,14*z,'#69503a');pRect(p.x-14*z,p.y-46*z,8*z,15*z,palette[1]);pRect(p.x-16*z,p.y-49*z,12*z,4*z,palette[2]);pText(type==='mill'?'طحن':type==='bakery'?'خبز':type==='dairy'?'ألبان':type==='juiceFactory'?'عصير':type==='snackFactory'?'مقرمشات':type==='sauceFactory'?'صلصة':type==='meatFactory'?'لحوم':'تعليب',p.x,p.y-4*z,6,'#fff4d0');
+  } else if(type==='harbor'){
+    pixelShadow(p,30);pPoly([{x:p.x-30*z,y:p.y-6*z},{x:p.x,y:p.y-20*z},{x:p.x+30*z,y:p.y-6*z},{x:p.x,y:p.y+9*z}],'#a9a08a','#6c6658');pRect(p.x-23*z,p.y-31*z,43*z,25*z,'#b8a37d');pRect(p.x-27*z,p.y-36*z,51*z,7*z,'#65513d');pRect(p.x-16*z,p.y-25*z,11*z,9*z,'#4d8594');pRect(p.x+3*z,p.y-25*z,11*z,9*z,'#4d8594');pRect(p.x-4*z,p.y-14*z,9*z,14*z,'#72533a');pRect(p.x+20*z,p.y-8*z,29*z,4*z,'#8f6844');for(let i=0;i<4;i++)pRect(p.x+(20+i*7)*z,p.y-11*z,3*z,10*z,'#b18a5b');pText('مرسى',p.x,p.y-4*z,7,'#fff1cf');
+  } else if(type==='fishCage'){
+    ctx.save();ctx.strokeStyle='#725e43';ctx.lineWidth=2*z;ctx.beginPath();ctx.ellipse(p.x,p.y-1*z,18*z,7*z,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(p.x,p.y-1*z,11*z,4*z,0,0,Math.PI*2);ctx.stroke();for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(p.x+i*7*z,p.y-5*z);ctx.lineTo(p.x+i*7*z,p.y+6*z);ctx.stroke();}ctx.strokeStyle='#e0d4ae';ctx.lineWidth=2.5*z;ctx.beginPath();ctx.moveTo(p.x-19*z,p.y-6*z);ctx.lineTo(p.x-13*z,p.y-12*z);ctx.lineTo(p.x+13*z,p.y-12*z);ctx.lineTo(p.x+19*z,p.y-6*z);ctx.stroke();ctx.restore();pRect(p.x-3*z,p.y-2*z,6*z,2*z,'#d5b85e');
+  } else if(type==='farm'){
     pPoly([{x:p.x-30*z,y:p.y-8*z},{x:p.x,y:p.y-23*z},{x:p.x+31*z,y:p.y-8*z},{x:p.x,y:p.y+8*z}],'#80613a','#5d472e');
     for(let r=0;r<4;r++){const yy=p.y-8*z+r*4*z;ctx.strokeStyle='#b18a4b';ctx.lineWidth=2*z;ctx.beginPath();ctx.moveTo(p.x-23*z+r*3*z,yy);ctx.lineTo(p.x+23*z-r*3*z,yy);ctx.stroke();for(let c=0;c<5;c++){const xx=p.x+(-17+c*8)*z+(r%2?2:0)*z;const col=(b.growth||0)>.35?(b.crop==='corn'?'#e3bc45':b.crop==='rice'?'#a5bf6f':'#e1c45d'):'#4d9144';pRect(xx,yy-5*z,2*z,5*z,col);pRect(xx-2*z,yy-7*z,3*z,3*z,'#76b94d');}}
     pRect(p.x-14*z,p.y-27*z,28*z,6*z,'#ab8748');pRect(p.x-11*z,p.y-32*z,22*z,7*z,'#d9bd7b');pText('مخزن',p.x,p.y-29*z,6,'#fff3c9');
@@ -358,14 +890,23 @@ function drawAnimal(x,y,type){const z=zoom;const body=type==='cow'?'#eee8d5':'#f
 function drawPerson(person,t){const p=worldToScreen(person.x,person.y),z=zoom,walk=Math.sin(t*.008+(person.phase||0)),step=Math.round(walk*2*z);pRect(p.x-5*z,p.y+1*z,10*z,3*z,'#35583b77');pRect(p.x-3*z,p.y-13*z,3*z,7*z,'#73583e');pRect(p.x+1*z,p.y-13*z,3*z,7*z,'#73583e');pRect(p.x-4*z,p.y-18*z+step,3*z,7*z,'#3d4a43');pRect(p.x+1*z,p.y-18*z-step,3*z,7*z,'#3d4a43');const shirt=person.role==='worker'?'#d6a449':person.role==='soldier'?'#65794b':'#397da1';pRect(p.x-5*z,p.y-29*z,10*z,12*z,shirt);pRect(p.x-7*z,p.y-26*z,3*z,8*z,shirt);pRect(p.x+4*z,p.y-26*z,3*z,8*z,shirt);pRect(p.x-4*z,p.y-38*z,8*z,8*z,'#e7bd92');pRect(p.x-4*z,p.y-40*z,8*z,3*z,'#48372d');pRect(p.x-2*z,p.y-34*z,1*z,1*z,'#49352d');if(person.role==='worker'){pRect(p.x+6*z,p.y-32*z,4*z,4*z,person.task==='toWater'?'#5aa4c1':'#d8c26c');}}
 function drawCar(v,t){const p=worldToScreen(v.x,v.y),z=zoom;pixelShadow(p,v.type==='train'?36:17);if(v.type==='train'){
     for(let i=-1;i<=1;i++){const x=p.x+i*21*z;pRect(x-10*z,p.y-13*z,19*z,17*z,'#38464b');pRect(x-9*z,p.y-16*z,18*z,17*z,i===0?'#d8d8c6':'#b7c8c5');pRect(x-7*z,p.y-13*z,5*z,6*z,'#4d8caa');pRect(x+1*z,p.y-13*z,5*z,6*z,'#4d8caa');pRect(x-8*z,p.y+2*z,16*z,3*z,'#8c8f83');}return;}
-  const color=v.type==='bus'?'#dfb64c':(v.color||'#d6dce0');pRect(p.x-12*z,p.y-8*z,24*z,12*z,'#303c3c');pRect(p.x-10*z,p.y-10*z,20*z,12*z,color);pRect(p.x-6*z,p.y-9*z,12*z,5*z,'#4b8396');pRect(p.x-5*z,p.y-8*z,4*z,3*z,'#b6dce0');pRect(p.x+1*z,p.y-8*z,4*z,3*z,'#b6dce0');pRect(p.x-8*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x+4*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x-11*z,p.y-5*z,2*z,3*z,'#f4e1a0');pRect(p.x+9*z,p.y-5*z,2*z,3*z,'#f4e1a0');}
+  const palette={bus:'#dfb64c',minibus:'#4f9e87',tuktuk:'#d87945',taxi:'#e6c94c'};const color=palette[v.type]||(v.color||'#d6dce0');if(v.type==='tuktuk'){pRect(p.x-8*z,p.y-6*z,16*z,8*z,'#303c3c');pRect(p.x-7*z,p.y-9*z,13*z,8*z,color);pRect(p.x-4*z,p.y-12*z,8*z,4*z,'#394c4c');pRect(p.x-3*z,p.y-11*z,6*z,3*z,'#b6dce0');pRect(p.x-7*z,p.y+2*z,4*z,3*z,'#252c2b');pRect(p.x+4*z,p.y+2*z,4*z,3*z,'#252c2b');pRect(p.x+7*z,p.y-4*z,2*z,3*z,'#f4e1a0');return;}if(v.type==='taxi'){pRect(p.x-11*z,p.y-7*z,22*z,11*z,'#303c3c');pRect(p.x-9*z,p.y-10*z,18*z,11*z,color);pRect(p.x-5*z,p.y-9*z,10*z,4*z,'#4b8396');pRect(p.x-2*z,p.y-15*z,5*z,4*z,'#f5f2df');pRect(p.x-1*z,p.y-14*z,3*z,2*z,'#c54b3f');pRect(p.x-8*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x+4*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x-10*z,p.y-4*z,2*z,3*z,'#f4e1a0');pRect(p.x+8*z,p.y-4*z,2*z,3*z,'#f4e1a0');return;}if(v.type==='minibus'){pRect(p.x-12*z,p.y-8*z,24*z,12*z,'#303c3c');pRect(p.x-10*z,p.y-12*z,20*z,14*z,color);pRect(p.x-8*z,p.y-10*z,16*z,5*z,'#4b8396');pRect(p.x-7*z,p.y-9*z,5*z,4*z,'#b6dce0');pRect(p.x,p.y-9*z,6*z,4*z,'#b6dce0');pRect(p.x-8*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x+4*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x-11*z,p.y-5*z,2*z,3*z,'#f4e1a0');pRect(p.x+9*z,p.y-5*z,2*z,3*z,'#f4e1a0');return;}pRect(p.x-12*z,p.y-8*z,24*z,12*z,'#303c3c');pRect(p.x-10*z,p.y-10*z,20*z,12*z,color);pRect(p.x-6*z,p.y-9*z,12*z,5*z,'#4b8396');pRect(p.x-5*z,p.y-8*z,4*z,3*z,'#b6dce0');pRect(p.x+1*z,p.y-8*z,4*z,3*z,'#b6dce0');pRect(p.x-8*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x+4*z,p.y+3*z,5*z,3*z,'#252c2b');pRect(p.x-11*z,p.y-5*z,2*z,3*z,'#f4e1a0');pRect(p.x+9*z,p.y-5*z,2*z,3*z,'#f4e1a0');}
 function drawFieldOverlay(){if(!activeTool)return;const p=worldToScreen(hoverWorld.x,hoverWorld.y),z=zoom;ctx.strokeStyle='#fff1a2';ctx.lineWidth=Math.max(1,2*z);ctx.setLineDash([4*z,3*z]);ctx.strokeRect(p.x-17*z,p.y-10*z,34*z,20*z);ctx.setLineDash([]);pRect(p.x-2*z,p.y-2*z,4*z,4*z,'#fff1a2');}
+function drawTransitRouteOverlay(){
+ const palette={bus:'#f6d24c',minibus:'#61b5e6',tuktuk:'#70cf8a',taxi:'#e58bd2'};
+ for(const route of state.transport?.routes||[]){if(!route.active||!Array.isArray(route.paths))continue;ctx.save();ctx.strokeStyle=palette[route.type]||'#f4d16c';ctx.lineWidth=Math.max(2,3*zoom);ctx.globalAlpha=.72;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([5*zoom,4*zoom]);
+  for(const path of route.paths){ctx.beginPath();let started=false;for(const key of path){const n=transitGraph('road').nodes.get(key);if(!n)continue;const q=worldToScreen(n.x,n.y);if(!started){ctx.moveTo(q.x,q.y);started=true;}else ctx.lineTo(q.x,q.y);}if(started)ctx.stroke();}
+  ctx.setLineDash([]);ctx.fillStyle=palette[route.type]||'#f4d16c';for(const id of route.stopIds){const stop=getStopBuilding(id);if(!stop)continue;const entrance=nearestRoadEntrance(transitGraph('road'),stop.x,stop.y,1.75);if(!entrance)continue;const q=worldToScreen(entrance.node.x,entrance.node.y);ctx.beginPath();ctx.arc(q.x,q.y,4.5*zoom,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#263b2d';ctx.lineWidth=1.2*zoom;ctx.stroke();}
+  ctx.restore();
+ }
+}
+function drawFishingBoat(boat){const p=worldToScreen(boat.x,boat.y),z=zoom;ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#183a4b55';ctx.beginPath();ctx.ellipse(2*z,5*z,18*z,5*z,0,0,Math.PI*2);ctx.fill();pPoly([{x:p.x-16*z,y:p.y-3*z},{x:p.x-11*z,y:p.y+5*z},{x:p.x+12*z,y:p.y+5*z},{x:p.x+18*z,y:p.y-3*z},{x:p.x+10*z,y:p.y-7*z},{x:p.x-10*z,y:p.y-7*z}],'#7a4f31','#3f352a');pPoly([{x:p.x-9*z,y:p.y-7*z},{x:p.x-5*z,y:p.y-14*z},{x:p.x+7*z,y:p.y-14*z},{x:p.x+12*z,y:p.y-7*z}],'#e1d2ac','#86775a');pRect(p.x-4*z,p.y-12*z,7*z,5*z,'#5b8794');pRect(p.x+9*z,p.y-9*z,2*z,9*z,'#e9d8a8');ctx.strokeStyle='#e7d5a4';ctx.lineWidth=1.2*z;ctx.beginPath();ctx.moveTo(p.x-18*z,p.y+7*z);ctx.quadraticCurveTo(p.x,p.y+10*z,p.x+20*z,p.y+7*z);ctx.stroke();ctx.restore();}
 function draw(){if(!state)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  drawGround();const pavements=[...(state.sidewalks||[])].sort((a,b)=>(a.x+a.y)-(b.x+b.y));pavements.forEach(drawSidewalk);const sorted=[...state.roads].sort((a,b)=>(a.x+a.y)-(b.x+b.y));sorted.forEach(drawRoad);state.railways.forEach(drawRail);
+  drawGround();const pavements=[...(state.sidewalks||[])].sort((a,b)=>(a.x+a.y)-(b.x+b.y));pavements.forEach(drawSidewalk);const sorted=[...state.roads].sort((a,b)=>(a.x+a.y)-(b.x+b.y));sorted.forEach(drawRoad);drawTransitRouteOverlay();state.railways.forEach(drawRail);
   // utility connections are drawn as tiny colored pixel lines.
   state.buildings.filter(b=>HT.includes(b.type)).forEach(h=>{const pwr=nearest('power',h.x,h.y)||nearest('solar',h.x,h.y),wat=nearest('water',h.x,h.y)||nearest('tank',h.x,h.y);if(pwr&&dist(pwr,h)<13){const a=worldToScreen(pwr.x,pwr.y),b=worldToScreen(h.x,h.y);ctx.strokeStyle='#f3d66c';ctx.lineWidth=1.5*zoom;ctx.setLineDash([3*zoom,4*zoom]);ctx.beginPath();ctx.moveTo(a.x,a.y-24*zoom);ctx.lineTo(b.x,b.y-5*zoom);ctx.stroke();ctx.setLineDash([]);}if(wat&&dist(wat,h)<13){const a=worldToScreen(wat.x,wat.y),b=worldToScreen(h.x,h.y);ctx.strokeStyle='#8ed2dc';ctx.lineWidth=1.5*zoom;ctx.setLineDash([2*zoom,4*zoom]);ctx.beginPath();ctx.moveTo(a.x,a.y-16*zoom);ctx.lineTo(b.x,b.y-5*zoom);ctx.stroke();ctx.setLineDash([]);}});
-  let objects=[...state.buildings.map(b=>({sum:b.x+b.y,kind:'building',o:b})),...state.people.map(p=>({sum:p.x+p.y+.01,kind:'person',o:p})),...state.animals.map(a=>({sum:a.x+a.y+.02,kind:'animal',o:a})),...state.vehicles.map(v=>({sum:v.x+v.y+.03,kind:'vehicle',o:v}))].sort((a,b)=>a.sum-b.sum);const t=performance.now();for(const q of objects){if(q.kind==='building')drawBuilding(q.o);else if(q.kind==='person')drawPerson(q.o,t);else if(q.kind==='animal'){const p=worldToScreen(q.o.x,q.o.y);drawAnimal(p.x,p.y,q.o.type);}else drawCar(q.o,t);}drawFieldOverlay();
+  let objects=[...state.buildings.map(b=>({sum:b.x+b.y,kind:'building',o:b})),...state.people.map(p=>({sum:p.x+p.y+.01,kind:'person',o:p})),...state.animals.map(a=>({sum:a.x+a.y+.02,kind:'animal',o:a})),...state.vehicles.map(v=>({sum:v.x+v.y+.03,kind:'vehicle',o:v})),...(state.boats||[]).map(v=>({sum:v.x+v.y+.025,kind:'boat',o:v}))].sort((a,b)=>a.sum-b.sum);const t=performance.now();for(const q of objects){if(q.kind==='building')drawBuilding(q.o);else if(q.kind==='person')drawPerson(q.o,t);else if(q.kind==='animal'){const p=worldToScreen(q.o.x,q.o.y);drawAnimal(p.x,p.y,q.o.type);}else if(q.kind==='boat')drawFishingBoat(q.o);else drawCar(q.o,t);}drawFieldOverlay();
 }
 
 // save / continue shortcuts on welcome
@@ -386,7 +927,7 @@ clean(document.body);
 new MutationObserver(()=>clean(document.body)).observe(document.body,{subtree:true,childList:true,characterData:true});
 // صور المباني الحقيقية بدل الإيموجي
 function thumb(type){const c=document.createElement('canvas');c.width=192;c.height=144;const old=[ctx,W,H,camera,zoom];try{ctx=c.getContext('2d');W=192;H=200;camera={x:0,y:0};zoom=type==='hq'?.8:['road','sidewalk','rail'].includes(type)?2.6:1.5;const o={id:0,type,x:0,y:0,level:1,phase:0};
-if(type==='road')drawRoad(o);else if(type==='sidewalk')drawSidewalk(o);else if(type==='rail')drawRail(o);else if(['car','bus','train','truck'].includes(type))drawCar(o,0);else if(['cow','sheep','chicken'].includes(type))drawAnimal(96,90,type);else drawBuilding(o);}catch(e){return null}finally{[ctx,W,H,camera,zoom]=old}return c}
+if(type==='road')drawRoad(o);else if(type==='sidewalk')drawSidewalk(o);else if(type==='rail')drawRail(o);else if(['car','bus','minibus','tuktuk','taxi','train','truck'].includes(type))drawCar(o,0);else if(['cow','sheep','chicken'].includes(type))drawAnimal(96,90,type);else drawBuilding(o);}catch(e){return null}finally{[ctx,W,H,camera,zoom]=old}return c}
 window.mThumb=thumb;const baseCatalog=renderCatalog;
 renderCatalog=function(){baseCatalog();const items=CATEGORIES.find(c=>c.id===activeCategory).items;[...$('catalog').children].forEach((card,i)=>{const t=state&&thumb(items[i][0]);if(t)card.querySelector('.item-icon').replaceChildren(t)})};
 // المساعد
@@ -410,7 +951,7 @@ draw=function(t){baseDraw(t);if(!state)return;if(Date.now()-last>400){last=Date.
 state.buildings.filter(b=>HOMES.includes(b.type)).forEach(h=>{const n=NEEDS.find(n=>!n[3](h));if(!n)return;const p=worldToScreen(h.x,h.y),y=p.y-62*zoom+Math.sin(Date.now()/300)*3;ctx.save();ctx.translate(p.x,y);ctx.fillStyle='#c8472f';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,13,Math.PI*.75,Math.PI*.25);ctx.lineTo(0,20);ctx.closePath();ctx.fill();ctx.stroke();ctx.translate(-9,-9);ctx.scale(.75,.75);ctx.lineWidth=2.4;ctx.stroke(new Path2D(P[n[2]]));ctx.restore()})};
 })();
 (()=>{
-const key=(x,y)=>x+','+y,used=()=>new Set([...state.buildings,...state.roads,...(state.sidewalks||[]),...state.railways].map(o=>key(Math.round(o.x),Math.round(o.y))));
+const key=(x,y)=>x+','+y,used=()=>new Set([...state.buildings.filter(b=>b.type!=='fishCage'),...state.roads,...(state.sidewalks||[]),...state.railways].map(o=>key(Math.round(o.x),Math.round(o.y))));
 const river=(x,y)=>Math.abs(x-(-10+Math.round(Math.sin(y/5)*2.5)))<=2;
 const dia=(p,s,f)=>{const a=TILE_W*.5*zoom*s,b=TILE_H*.5*zoom*s;ctx.beginPath();ctx.moveTo(p.x,p.y-b);ctx.lineTo(p.x+a,p.y);ctx.lineTo(p.x,p.y+b);ctx.lineTo(p.x-a,p.y);ctx.closePath();ctx.fillStyle=f;ctx.fill()};
 const oval=(x,y,a,b,f)=>{ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7);ctx.fillStyle=f;ctx.fill()};
@@ -424,13 +965,13 @@ else{const f=hash(Math.floor(x/4),Math.floor(y/4));if(f>.8&&Math.hypot(x,y)>6){d
 trees.forEach(palm)};
 const COVER={power:'#f2b705',solar:'#f2b705',water:'#1e88c9',tank:'#1e88c9',well:'#1e88c9',gas:'#e8662f'};
 const item=t=>CATEGORIES.flatMap(c=>c.items).find(i=>i[0]===t);
-const why=(x,y)=>{const i=item(activeTool);if(river(x,y)&&!used().has(key(x,y)))return 'ده النيل';if(i&&state.coins<i[3])return 'الفلوس مش كفاية';if(!['car','bus','train'].includes(activeTool)&&used().has(key(x,y)))return 'المكان مشغول';return ''};
-const place=placeAtWorld;placeAtWorld=function(p){if(activeTool&&river(Math.round(p.x),Math.round(p.y))&&!used().has(key(Math.round(p.x),Math.round(p.y)))){notify('ده النيل، ابني على الأرض.');return}place(p)};
+const why=(x,y)=>{const i=item(activeTool);if(activeTool!=='fishCage'&&river(x,y)&&!used().has(key(x,y)))return 'ده النيل';if(i&&state.coins<i[3])return 'الفلوس مش كفاية';if(!['car','bus','train','signal'].includes(activeTool)&&used().has(key(x,y)))return 'المكان مشغول';return ''};
+const place=placeAtWorld;placeAtWorld=function(p){if(activeTool!=='fishCage'&&activeTool&&river(Math.round(p.x),Math.round(p.y))&&!used().has(key(Math.round(p.x),Math.round(p.y)))){notify('ده النيل، ابني على الأرض أو اختار قفص سمكي.');return}place(p)};
 const line=roadLine;roadLine=function(a,b,k){const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));for(let i=0;i<=n;i++){const q=n?i/n:0;if(river(Math.round(a.x+(b.x-a.x)*q),Math.round(a.y+(b.y-a.y)*q))){notify('الطريق مينفعش يعدي النيل.');return}}line(a,b,k)};
 const LISTS=['roads','sidewalks','railways','vehicles','animals','people'],stack=[],pops=[];let before=null;
 canvas.addEventListener('pointerdown',()=>{if(state)before={ids:new Set(state.buildings.map(b=>b.id)),len:LISTS.map(k=>(state[k]||[]).length),coins:state.coins,pop:state.population}},true);
 addEventListener('pointerup',()=>setTimeout(()=>{if(!before||!state)return;const b=before;before=null;const added=state.buildings.filter(o=>!b.ids.has(o.id));if(!added.length&&!LISTS.slice(0,4).some((k,i)=>(state[k]||[]).length>b.len[i]))return;b.cost=Math.max(0,b.coins-state.coins);b.added=added.map(o=>o.id);stack.push(b);added.forEach(o=>{pops.push({x:o.x,y:o.y,t:Date.now()});(state.news=state.news||[]).unshift('يوم '+state.day+': '+(o.familyName?o.familyName+' سكنت بيت جديد':'اتبنى '+META[o.type][0]+' والناس بتتفرج'));state.news.length=Math.min(8,state.news.length)})},30));
-function undo(){const b=stack.pop();if(!b){notify('مفيش حاجة أرجع فيها.');return}const gone=state.buildings.filter(o=>b.added.includes(o.id));state.buildings=state.buildings.filter(o=>!b.added.includes(o.id));LISTS.slice(0,5).forEach((k,i)=>state[k]&&state[k].splice(b.len[i]));state.people=state.people.filter(p=>!b.added.includes(p.homeId));state.coins+=b.cost;state.population-=gone.reduce((n,o)=>n+(o.familySize||0),0);closeInfo();recomputeCity();updateStats();save();notify('رجعت آخر خطوة.')}
+function undo(){const b=stack.pop();if(!b){notify('مفيش حاجة أرجع فيها.');return}const gone=state.buildings.filter(o=>b.added.includes(o.id));state.buildings=state.buildings.filter(o=>!b.added.includes(o.id));LISTS.slice(0,5).forEach((k,i)=>state[k]&&state[k].splice(b.len[i]));invalidateTransitGraphs();state.people=state.people.filter(p=>!b.added.includes(p.homeId));state.coins+=b.cost;state.population-=gone.reduce((n,o)=>n+(o.familySize||0),0);closeInfo();recomputeCity();updateStats();save();notify('رجعت آخر خطوة.')}
 $('info-panel').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b||!b.textContent.includes('هدم')||b.dataset.sure)return;e.stopImmediatePropagation();e.preventDefault();b.dataset.sure=1;b.textContent='اضغط تاني للتأكيد'},true);
 const n=t=>state.buildings.filter(b=>b.type===t).length;
 const Q=[['road','ارسم 3 قطع طريق',()=>state.roads.length>=3],['house','ابني أول بيت',()=>n('house')],['power','وصّل الكهربا',()=>n('power')+n('solar')],['water','وصّل المية',()=>n('water')+n('tank')+n('well')],['gas','وصّل الغاز',()=>n('gas')],['farm','ازرع أول مزرعة',()=>n('farm')],['market','افتح سوق',()=>n('market')],['house','خلي عندك 5 بيوت',()=>n('house')>=5]];
@@ -457,7 +998,7 @@ const top=document.querySelector('#game .topbar'),stage=canvas.parentNode;
 add(top,'hud','<span id="face"></span><b id="mood"></b><span id="folk"></span><span id="cash"></span><button id="menu">القايمة</button>');
 add(stage,'tip','');
 add(stage,'dock','<button id="b-build">ابني</button><button id="b-done">خلصت</button><button id="b-undo">تراجع</button>');
-const PICK=[['apartment','عمارة'],['house','بيت'],['road','طريق'],['power','كهربا'],['water','مية'],['gas','غاز'],['park','حديقة'],['school','مدرسة']];
+const PICK=[['apartment','عمارة'],['house','بيت'],['road','طريق'],['signal','إشارة مرور'],['power','كهربا'],['water','مية'],['gas','غاز'],['park','حديقة'],['school','مدرسة']];
 const sheet=add(stage,'sheet','<header><b></b><button>اقفل</button></header><div></div>');
 const title=sheet.querySelector('b'),grid=sheet.lastChild;sheet.querySelector('button').onclick=()=>sheet.style.display='none';
 const tile=(label,sub,pic,fn)=>{const b=document.createElement('button');if(pic)b.appendChild(pic);b.insertAdjacentHTML('beforeend',`<span>${label}</span><small>${sub}</small>`);b.onclick=()=>{sheet.style.display='none';fn()};grid.appendChild(b)};
@@ -484,10 +1025,12 @@ const LAYERS={
  water:{n:'مية',c:'25,195,214',src:['water','tank','well'],ic:'M12 3s7 7 7 12a7 7 0 01-14 0c0-5 7-12 7-12z',ok:h=>nr(h,['water','tank','well'])},
  gas:{n:'غاز',c:'255,138,61',src:['gas'],ic:'M12 3c1 5 6 6 6 12a6 6 0 01-12 0c0-3 2-4 3-6 0 3 1 3 2 3 2-3 0-6 1-9z',ok:h=>nr(h,['gas'])},
  road:{n:'طرق',c:'176,190,215',src:[],ic:'M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v3',ok:rd3},
- mood:{n:'سعادة',c:'95,208,129',src:[],ic:'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 10v1M15.5 10v1M8 15q4 4 8 0',ok:h=>SC(h)>=34}
+ mood:{n:'سعادة',c:'95,208,129',src:[],ic:'M12 3a9 9 0 100 18 9 9 0 000-18zM8.5 10v1M15.5 10v1M8 15q4 4 8 0',ok:h=>SC(h)>=34},
+ traffic:{n:'زحام',c:'239,176,72',src:[],ic:'M3 12h3l3-8 5 16 3-8h4',ok:()=>true}
 };
 let mode=null,rsK='',rsS=null,rs=null,lu=0,ci=0;
 const roadSet=()=>{const k=state.roads.length+':'+(state.sidewalks||[]).length;if(rsS!==state||k!==rsK||!rs){rsS=state;rsK=k;rs=new Set();[...state.roads,...(state.sidewalks||[])].forEach(r=>{for(let i=-3;i<=3;i++)for(let j=-3+Math.abs(i);j<=3-Math.abs(i);j++)rs.add((r.x+i)+','+(r.y+j))})}return rs};
+const trafficSet=()=>{const out=new Map();for(const v of state.vehicles||[]){if(v.type==='train')continue;const kind='roads',list=state[kind]||[];let best=null,d0=.72;for(const r of list){const d=Math.hypot(r.x-v.x,r.y-v.y);if(d<d0){d0=d;best=r;}}if(best){const k=best.x+','+best.y;out.set(k,(out.get(k)||0)+1);}}return out};
 const st=document.createElement('style');st.textContent=`#xr{position:absolute;right:8px;top:92px;z-index:4;display:flex;flex-direction:column;gap:6px;direction:rtl}
 #xr button{width:50px;border:0;border-radius:14px;padding:6px 0 4px;display:grid;justify-items:center;gap:1px;background:#123c3ae6;color:#f8efd8;box-shadow:0 3px 0 #0006;font:800 10px Tahoma}
 #xr button.on{background:rgb(var(--xc));color:#08122c;box-shadow:0 0 16px rgb(var(--xc))}
@@ -499,27 +1042,28 @@ stage.appendChild(rail);stage.appendChild(chip);
 chip.querySelector('button').onclick=()=>{if(!mode||!state)return;const m=hs().filter(h=>!LAYERS[mode].ok(h));if(m.length){const h=m[ci++%m.length];camera={x:h.x,y:h.y};zoom=Math.max(zoom,1.1)}};
 function sync(){stage.style.setProperty('--xc',mode?LAYERS[mode].c:'120,160,255');rail.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===mode));chip.style.display=mode?'flex':'none';upd()}
 function upd(){if(!mode||!state)return;const L=LAYERS[mode],h=hs(),bad=h.filter(x=>!L.ok(x)).length,sp=chip.querySelector('span');
+ if(mode==='traffic'){const load=trafficSet(),busy=[...load.values()].filter(n=>n>1).length,max=Math.max(0,...load.values());sp.textContent=`المرور: ${state.vehicles.length} مركبة · ${busy} مقطع مزدحم · أعلى كثافة ${max}`;chip.querySelector('button').style.display='none';return;}
  sp.textContent=!h.length?'ابني بيوت علشان تشوف التغطية':mode==='mood'?`السعادة: متوسط ${Math.round(50+h.reduce((n,x)=>n+SC(x),0)/h.length)}% · ${bad} بيت محتاج تحسين`:`${L.n}: واصل ${h.length-bad} من ${h.length} بيت`;
  chip.querySelector('button').style.display=bad?'':'none'}
 function pin(p,ok,txt,col){const y=p.y-74*zoom+(ok?0:Math.sin(Date.now()/220)*3);ctx.save();ctx.translate(p.x,y);ctx.beginPath();ctx.arc(0,0,12,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 11px Tahoma';ctx.textAlign='center';ctx.textBaseline='middle';
  if(txt)ctx.fillText(txt,0,1);else if(ok){ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(-1.5,4);ctx.lineTo(6,-4);ctx.lineWidth=2.5;ctx.stroke()}else ctx.fillText('!',0,1);ctx.restore()}
 function overlay(){
  const L=LAYERS[mode],z=zoom,now=Date.now(),R=Math.ceil(W/(TILE_W*.5*z))+4,cx=Math.round(camera.x),cy=Math.round(camera.y),a=TILE_W*.5*z,b=TILE_H*.5*z;
- const srcs=state.buildings.filter(o=>L.src.includes(o.type)),HH=hs(),roads=mode==='road'?roadSet():null;
+ const srcs=state.buildings.filter(o=>L.src.includes(o.type)),HH=hs(),roads=mode==='road'?roadSet():null,traffic=mode==='traffic'?trafficSet():null;
  ctx.fillStyle='rgba(6,12,38,.68)';ctx.fillRect(0,0,W,H);
  if(mode!=='mood')for(let s=-2*R;s<=2*R;s++)for(let d=-R;d<=R;d++){
   if((s+d)&1)continue;const x=cx+(s+d)/2,y=cy+(s-d)/2,p=worldToScreen(x,y);
   if(p.x<-40||p.x>W+40||p.y<-30||p.y>H+40)continue;
   let v=0;if(roads)v=roads.has(x+','+y)?1:0;else{let m=99;for(const o of srcs){const q=Math.hypot(o.x-x,o.y-y);if(q<m)m=q}v=m<13?1-m/13:0}
   ctx.beginPath();ctx.moveTo(p.x,p.y-b);ctx.lineTo(p.x+a,p.y);ctx.lineTo(p.x,p.y+b);ctx.lineTo(p.x-a,p.y);ctx.closePath();
-  if(v>0){ctx.fillStyle=`rgba(${L.c},${.34+.5*v})`;ctx.fill();if(v<.12||roads){ctx.strokeStyle=`rgba(${L.c},.85)`;ctx.lineWidth=1;ctx.stroke()}}
+  if(v>0){ctx.fillStyle=traffic?(v>=3?'rgba(218,65,58,.82)':v===2?'rgba(238,168,54,.72)':'rgba(78,181,116,.66)'):`rgba(${L.c},${.34+.5*v})`;ctx.fill();if(v<.12||roads||traffic){ctx.strokeStyle=traffic?'rgba(255,255,255,.65)':`rgba(${L.c},.85)`;ctx.lineWidth=1;ctx.stroke()}}
   else{ctx.fillStyle='rgba(88,52,130,.3)';ctx.fill();ctx.strokeStyle='rgba(150,170,255,.12)';ctx.lineWidth=1;ctx.stroke()}}
  srcs.forEach((o,i)=>{const p=worldToScreen(o.x,o.y);for(let k=0;k<2;k++){const t=(now/1800+k*.5+i*.13)%1;ctx.beginPath();ctx.ellipse(p.x,p.y,13*t*TILE_W*.707*z,13*t*TILE_H*.707*z,0,0,7);ctx.strokeStyle=`rgba(${L.c},${.75*(1-t)})`;ctx.lineWidth=3;ctx.stroke()}});
- if(roads){(state.sidewalks||[]).forEach(drawSidewalk);state.roads.forEach(drawRoad)}
+ if(roads||traffic){(state.sidewalks||[]).forEach(drawSidewalk);state.roads.forEach(drawRoad);if(traffic)for(const [k,n] of traffic){const [x,y]=k.split(',').map(Number),p=worldToScreen(x,y);ctx.beginPath();ctx.arc(p.x,p.y-1*z,(5+Math.min(5,n)*1.5)*z,0,Math.PI*2);ctx.fillStyle=n>=3?'#da413a':n===2?'#eea836':'#4eb574';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.2*z;ctx.stroke();}}
  if(mode==='mood')HH.forEach(h=>{const p=worldToScreen(h.x,h.y),v=SC(h)/40,c=v<.5?'229,105,79':v<.8?'232,178,58':'95,208,129',r=3.4*a;ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,TILE_H/TILE_W);const g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(${c},.75)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.restore()});
  if(srcs.length)HH.forEach(h=>{if(!L.ok(h))return;let n=null,m=99;for(const o of srcs){const q=dist(o,h);if(q<m){m=q;n=o}}if(!n)return;const p=worldToScreen(n.x,n.y),q=worldToScreen(h.x,h.y);ctx.save();ctx.setLineDash([6*z,8*z]);ctx.lineDashOffset=-now/30;ctx.strokeStyle=`rgba(${L.c},.95)`;ctx.lineWidth=2.2*z;ctx.beginPath();ctx.moveTo(p.x,p.y-20*z);ctx.quadraticCurveTo((p.x+q.x)/2,Math.min(p.y,q.y)-50*z,q.x,q.y-8*z);ctx.stroke();ctx.restore()});
  [...srcs,...HH].sort((p,q)=>p.x+p.y-q.x-q.y).forEach(drawBuilding);
- HH.forEach(h=>{const ok=L.ok(h),p=worldToScreen(h.x,h.y);pin(p,ok,mode==='mood'?String(50+SC(h)):'',ok?'#2fa65a':'#d6402f')});
+ if(mode!=='traffic')HH.forEach(h=>{const ok=L.ok(h),p=worldToScreen(h.x,h.y);pin(p,ok,mode==='mood'?String(50+SC(h)):'',ok?'#2fa65a':'#d6402f')});
 }
 function sun(){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'rgba(255,214,150,.14)');g.addColorStop(.55,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,40,90,.16)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 const d0=draw;draw=function(t){d0(t);if(!state)return;if(mode){overlay();if(Date.now()-lu>300){lu=Date.now();upd()}}else sun()};
@@ -573,8 +1117,14 @@ SEC.forEach(([c,nm,base,col,ic,names])=>{CATEGORIES.push({id:'e_'+c,name:nm+' (�
 const OLD={police:['po',2],fire:['fd',2],ambulance:['hl',1],clinic:['hl',1],hospital:['hl',3],school:['ed',2],university:['ed',5],park:['pk',2],mosque:['rl',2],church:['rl',2],stadium:['sp',4],station:['tr',4],power:['en',3],solar:['en',2],water:['wt',3],tank:['wt',1],well:['wt',1],company:['in',2],market:['cm',2],mall:['cm',4],hotel:['cm',3]};
 const WL={house:1,duplex:2,villa:3,apartment:3,tower:4,hq:5};
 const c01=v=>Math.max(0,Math.min(1,v)),F={k:'',all:[],by:{},rs:new Set(),rl:new Set()};
-function prep(){const k=state.buildings.length+':'+state.roads.length+':'+(state.sidewalks||[]).length+':'+state.railways.length+':'+state.buildings.filter(b=>b.protected).length;if(F.s===state&&F.k===k)return;F.s=state;F.k=k;F.by={};F.all=state.buildings.map(b=>{const m=T[b.type],o=OLD[b.type],s=m?m.s:o?o[0]:null,l=m?m.l:o?o[1]:(WL[b.type]||2);const e={x:b.x,y:b.y,b,s,l};if(s)(F.by[s]=F.by[s]||[]).push(e);return e});F.rs=new Set([...state.roads,...(state.sidewalks||[])].map(r=>r.x+','+r.y));F.rl=new Set(state.railways.map(r=>r.x+','+r.y))}
-const cv=(s,x,y)=>{let m=0;for(const o of F.by[s]||[]){const v=1-Math.hypot(o.x-x,o.y-y)/(6+3*o.l);if(v>m)m=v}return m};
+function prep(){const k=state.buildings.length+':'+state.roads.length+':'+(state.sidewalks||[]).length+':'+state.railways.length+':'+state.buildings.filter(b=>b.protected).length+':'+transitRevision;if(F.s===state&&F.k===k)return;F.s=state;F.k=k;F.by={};F.all=state.buildings.map(b=>{const m=T[b.type],o=OLD[b.type],s=m?m.s:o?o[0]:null,l=m?m.l:o?o[1]:(WL[b.type]||2);const e={x:b.x,y:b.y,b,s,l};if(s)(F.by[s]=F.by[s]||[]).push(e);return e});F.rs=new Set([...state.roads,...(state.sidewalks||[])].map(r=>r.x+','+r.y));F.rl=new Set(state.railways.map(r=>r.x+','+r.y))}
+let zoneCacheRevision=-1;const zoneCache=new Map();
+function roadZoneFor(o){
+ const graph=transitGraph('road');if(zoneCacheRevision!==graph.cacheId){zoneCache.clear();zoneCacheRevision=graph.cacheId;}
+ const key=graph.cacheId+':'+(o.b&&o.b.id!==undefined?o.b.id:o.x+','+o.y)+':'+o.s+':'+o.l;if(zoneCache.has(key))return zoneCache.get(key);
+ const entry=nearestRoadEntrance(graph,o.x,o.y,1.75),zone=entry?{entry,distances:transitDistanceMap(graph,entry.node.key,6+3*o.l),radius:6+3*o.l}:{entry:null,distances:null,radius:6+3*o.l};zoneCache.set(key,zone);return zone;
+}
+const cv=(s,x,y)=>{const graph=transitGraph('road'),dest=nearestRoadEntrance(graph,x,y,1.75);if(!dest)return 0;let max=0;for(const o of F.by[s]||[]){const zone=roadZoneFor(o);if(!zone.entry)continue;const route=zone.distances.get(dest.node.key);if(!Number.isFinite(route))continue;const total=zone.entry.distance+route+dest.distance,v=c01(1-total/zone.radius);if(v>max)max=v;}return max};
 const dn=(f,x,y,r)=>{let n=0;for(const o of F.all)if(f(o)){const d=Math.hypot(o.x-x,o.y-y);if(d<r)n+=1-d/r}return n};
 const nr=(S,x,y,r)=>{for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(S.has((x+i)+','+(y+j)))return true;return false};
 const A=()=>1,RES=o=>HT.includes(o.b.type)||o.s==='hs',COM=o=>o.s==='cm'||['market','mall','hotel'].includes(o.b.type),IND=o=>o.s==='in'||o.b.type==='company';
@@ -613,6 +1163,91 @@ const LY=[
 ['خطر الحرائق','r','',(x,y)=>BLT(x,y)?c01(dn(A,x,y,3)/4+dn(o=>IND(o)||o.s==='en',x,y,5)/3-cv('fd',x,y)*.8):0],
 ['مستوى الضرائب','r','',(x,y)=>BLT(x,y)?c01((state.tax||0)/20*(.6+.4*WEA(x,y))):0]
 ].map((a,i)=>({i,n:a[0],k:a[1],c:a[2],f:a[3]}));
+// ===== XRAY SYSTEM METRICS: live coverage for new city systems =====
+// ===== XRAY QUERY HELPERS =====
+function xrayEmergencyCoverage(type,x,y){
+ let best=0;const target={x,y},range=type==='fire'?16:14;
+ for(const unit of (state.vehicles||[]).filter(v=>v.emergencyResponder&&v.emergencyKind===type)){
+  const distance=roadDistanceBetweenPoints(unit,target,.9,range);if(!Number.isFinite(distance))continue;
+  const readiness=unit.emergencyMode==='idle'?.78:unit.emergencyMode==='handling'?.35:.55;
+  best=Math.max(best,c01(1-distance/range)*readiness);
+ }
+ return best;
+}
+function xrayFarmCoverage(x,y){
+ let best=0;
+ for(const farm of (state.buildings||[]).filter(b=>b.type==='farm')){
+  const plots=Array.isArray(farm.plots)&&farm.plots.length?farm.plots:[farm];
+  for(const plot of plots){const d=Math.hypot(x-plot.x,y-plot.y);if(d>2.35)continue;const activity=plot.seeded===false?.25:((plot.growth||0)>=1?1:.72);best=Math.max(best,c01(1-d/2.35)*activity);}
+ }
+ return best;
+}
+function xrayFarmWaterCoverage(x,y){
+ let best=0;const irrigationRange=(typeof GAME_CONFIG!=='undefined'&&GAME_CONFIG.farming?.waterRoadRange)||13;
+ const sources=(state.buildings||[]).filter(b=>['water','tank','well'].includes(b.type));
+ for(const farm of (state.buildings||[]).filter(b=>b.type==='farm')){
+  const d=Math.hypot(x-farm.x,y-farm.y);if(d>4.5)continue;
+  const connected=sources.some(source=>roadDistanceBetweenPoints(source,farm,1.75,irrigationRange)<=irrigationRange);
+  if(connected)best=Math.max(best,c01(1-d/4.5));
+ }
+ return best;
+}
+function xrayTransitCoverage(x,y){
+ const graph=transitGraph('road');let best=0;
+ for(const route of (state.transport?.routes||[])){
+  if(route.active===false||state.transport?.active?.[route.type]===false)continue;
+  const hasVehicle=(state.vehicles||[]).some(v=>String(v.serviceRouteId)===String(route.id));if(!hasVehicle)continue;
+  for(const path of route.paths||[])for(const key of path||[]){const node=graph.nodes.get(key);if(!node)continue;const d=Math.hypot(x-node.x,y-node.y);if(d<2.2)best=Math.max(best,c01(1-d/2.2));}
+ }
+ return best;
+}
+function xrayFishStock(x,y){
+ let best=0;
+ for(const cage of (state.buildings||[]).filter(b=>b.type==='fishCage')){
+  const d=Math.hypot(x-cage.x,y-cage.y);if(d>3.2)continue;
+  const stock=c01((Number(cage.stock)||0)/Math.max(1,Number(cage.maxStock)||50));
+  best=Math.max(best,stock*c01(1-d/3.2));
+ }
+ return best;
+}
+function xrayLivestock(x,y){
+ let best=0;
+ for(const herd of state.animals||[]){
+  const pen=(state.buildings||[]).find(b=>b.id===herd.penId)||herd,d=Math.hypot(x-pen.x,y-pen.y);if(d>3.2)continue;
+  const stock=c01((Number(herd.count)||0)/10)*c01((Number(herd.health)||0)/100);
+  best=Math.max(best,stock*c01(1-d/3.2));
+ }
+ return best;
+}
+function xrayFoodIndustry(x,y){
+ let best=0;
+ for(const factory of (state.buildings||[]).filter(b=>FOOD_FACTORY_RECIPES[b.type])){
+  const d=Math.hypot(x-factory.x,y-factory.y);if(d>4)continue;
+  const staffed=(factory.workers||0)>0,queued=(factory.queue||0)>0,connected=!!nearestRoadEntrance(transitGraph('road'),factory.x,factory.y,1.75);
+  if(staffed&&queued&&connected)best=Math.max(best,c01(1-d/4));
+ }
+ return best;
+}
+function xrayRoadPressure(x,y){
+ const metrics=roadTrafficMetrics(Math.round(x),Math.round(y));
+ return metrics?metrics.utilization:0;
+}
+// ===== END XRAY QUERY HELPERS =====
+LY.push(
+ {i:LY.length,n:'استجابة الشرطة على الطرق',k:'g',c:'',f:(x,y)=>xrayEmergencyCoverage('police',x,y)},
+ {i:LY.length+1,n:'استجابة الإطفاء على الطرق',k:'g',c:'',f:(x,y)=>xrayEmergencyCoverage('fire',x,y)},
+ {i:LY.length+2,n:'استجابة الإسعاف على الطرق',k:'g',c:'',f:(x,y)=>xrayEmergencyCoverage('ambulance',x,y)},
+ {i:LY.length+3,n:'الحقول الزراعية والمحاصيل',k:'g',c:'',f:xrayFarmCoverage},
+ {i:LY.length+4,n:'تغطية ري الحقول عبر الطرق',k:'b',c:'',f:xrayFarmWaterCoverage},
+ {i:LY.length+5,n:'خطوط المواصلات الفعلية',k:'g',c:'',f:xrayTransitCoverage},
+ {i:LY.length+6,n:'مخزون أقفاص الأسماك',k:'b',c:'',f:xrayFishStock},
+ {i:LY.length+7,n:'حالة الثروة الحيوانية',k:'g',c:'',f:xrayLivestock},
+ {i:LY.length+8,n:'نشاط مصانع الغذاء',k:'g',c:'',f:xrayFoodIndustry},
+ {i:LY.length+9,n:'ضغط سعة الطرق',k:'r',c:'',f:xrayRoadPressure}
+);
+// Keep the layer indices and picker labels synchronized after extending the catalogue.
+LY.forEach((layer,index)=>{layer.i=index;});
+// ===== END XRAY SYSTEM METRICS =====
 const colr=(L,v)=>L.k==='r'?(v>.03?`hsla(${120*(1-v)},85%,48%,.5)`:null):L.k==='g'?(v<=.02?'rgba(200,40,40,.28)':`hsla(${v*120},85%,46%,.5)`):L.k==='b'?(v<=.02?'rgba(60,30,110,.3)':`hsla(210,85%,${72-45*v}%,.55)`):L.k==='p'?(v?'rgba(255,196,40,.65)':null):(v>.02?`rgba(${L.c},${.25+.5*v})`:null);
 const LG={r:['linear-gradient(90deg,hsl(120 80% 45%),hsl(60 90% 50%),hsl(0 85% 50%))','منخفض (آمن)','متوسط','مرتفع (خطر)'],g:['linear-gradient(90deg,hsl(0 85% 48%),hsl(60 90% 50%),hsl(120 85% 46%))','ضعيف','متوسط','جيد'],b:['linear-gradient(90deg,hsl(210 85% 72%),hsl(210 85% 50%),hsl(210 85% 27%))','ضعيف','متوسط','قوي'],p:['rgb(255,196,40)','','مبنى محمي',''],z:['linear-gradient(90deg,#0000,#78c060)','قليل','','كثيف']};
 const lab=(L,v)=>L.k==='r'?(v<.33?'منخفض':v<.66?'متوسط':'مرتفع'):L.k==='p'?(v?'محمي':'غير محمي'):(v<.33?'ضعيف':v<.66?'متوسط':'جيد');
@@ -621,7 +1256,7 @@ css.textContent='#eg{position:absolute;left:8px;top:92px;z-index:5;display:flex;
 document.head.appendChild(css);
 const mk=(id,cls,h)=>{const e=document.createElement('div');e.id=id;e.className=cls||'';e.innerHTML=h;stage.appendChild(e);return e};
 const eg=mk('eg','','<button id="ex">X-Ray أشعة</button><button id="eb">بناء هندسي</button>');
-const xp=mk('xp','pn','<h4><b>طبقات الأشعة (29 طبقة)</b><button id="xc">إغلاق</button></h4><div class="pg" id="xg"></div>');
+const xp=mk('xp','pn','<h4><b>طبقات الأشعة (39 طبقة)</b><button id="xc">إغلاق</button></h4><div class="pg" id="xg"></div>');
 const xl=mk('xl','','<b id="xn"></b> <button id="xo">إيقاف</button> <button id="xm">الطبقات</button><div class="lg" id="lg"></div><div class="lgl" id="lgl"></div><div id="xi">اضغط أي مكان على الخريطة لعرض قيمته. المؤشرات محاكاة وليست قياسات حقيقية.</div>');
 const bp=mk('bp','pn','<h4><b>البناء الهندسي: 14 قسم × 5 مستويات</b><button id="bc">إغلاق</button></h4><div id="bi"></div><div class="pg" id="bs"></div><div class="pg" id="bl" style="margin-top:8px"></div>');
 let cur=-1,sec=0;
@@ -641,7 +1276,7 @@ const dt3=dayTick;dayTick=function(){dt3();let up=0,inc=0;state.buildings.forEac
 function demolish(b){state.buildings=state.buildings.filter(o=>o!==b);state.people=state.people.filter(p=>p.homeId!==b.id);state.population=Math.max(0,state.population-(b.familySize||0));const it=CATEGORIES.flatMap(c=>c.items).find(i=>i[0]===b.type);state.coins+=Math.floor((it?it[3]:0)/2);closeInfo();F.k='';recomputeCity();updateStats();save();notify('تم الهدم واسترداد نصف السعر.')}
 const ui=updateInfo;updateInfo=function(b){ui(b);const m=T[b.type],pb=$('info-body'),row=(a,v)=>`<div class="info-row"><span>${a}</span><b>${v}</b></div>`;pb.insertAdjacentHTML('beforeend',(m?row('القسم',SEC.find(s=>s[0]===m.s)[1])+row('المستوى',m.l+'/5')+row('نطاق التغطية',(6+3*m.l)+' وحدة')+row('التشغيل والصيانة',m.up+' عملة/يوم'):'')+row('الحماية',b.protected?'محمي من الهدم':'غير محمي'));const bar=document.createElement('div');bar.className='info-actions';bar.innerHTML=`<button class="alt" id="pr-b">${b.protected?'إلغاء حماية المبنى':'حماية المبنى'}</button>`+(b.type==='hq'?'':`<button class="alt" id="dm-b"${b.protected?' disabled':''}>إزالة المبنى</button>`);pb.appendChild(bar);$('pr-b').onclick=()=>{b.protected=!b.protected;F.k='';save();updateInfo(b);notify(b.protected?'تم تفعيل حماية المبنى.':'تم إلغاء الحماية.')};const d=$('dm-b');if(d)d.onclick=()=>{if(b.protected){notify('المبنى محمي؛ ألغِ الحماية أولًا.');return}openModal('تأكيد الإزالة','سيتم إزالة المبنى واسترداد 50% من سعره.',()=>demolish(b))}};
 $('w-undo').addEventListener('click',e=>{const n=state&&state.buildings.reduce((a,b)=>b.id>a.id?b:a,{id:-1});if(n&&n.protected){e.stopImmediatePropagation();notify('آخر مبنى محمي؛ ألغِ حمايته قبل التراجع.')}},true);
-window.__mad={LY,T,SEC,setL,view:()=>({cx:camera.x,cy:camera.y,z:zoom,W,H}),pan:(x,y,z)=>{camera={x,y};if(z)zoom=z}};
+window.__mad={LY,T,SEC,setL,view:()=>({cx:camera.x,cy:camera.y,z:zoom,W,H}),pan:(x,y,z)=>{camera={x,y};if(z)zoom=z},config:GAME_CONFIG,xray:{emergencyCoverage:xrayEmergencyCoverage,farmCoverage:xrayFarmCoverage,farmWaterCoverage:xrayFarmWaterCoverage,transitCoverage:xrayTransitCoverage,fishStock:xrayFishStock,livestock:xrayLivestock,foodIndustry:xrayFoodIndustry,roadPressure:xrayRoadPressure},transit:{graph:transitGraph,path:findTransitPath,validate:validateTransitVehicles}};
 })();
 // MADINATY VISUAL UPGRADE — drawing-only wrappers. Gameplay/state logic is not changed.
 (()=>{
@@ -755,6 +1390,9 @@ window.__mad={LY,T,SEC,setL,view:()=>({cx:camera.x,cy:camera.y,z:zoom,W,H}),pan:
     orth.forEach(([dx,dy])=>{ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+(dx-dy)*34*z,p.y+(dx+dy)*17.5*z);ctx.stroke()});ctx.setLineDash([]);
     // Side lane edge paint on connected straight segments
     if(orth.length>=2){ctx.strokeStyle='#d9e0d9a0';ctx.lineWidth=.8*z;orth.forEach(([dx,dy])=>{const ex=p.x+(dx-dy)*31*z,ey=p.y+(dx+dy)*16*z;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(ex,ey);ctx.stroke()})}
+    // Capacity marker: a small visible level plate (simulation capacity, not separate physical lanes).
+    const laneLevel=Math.max(1,Math.min(GAME_CONFIG.road.maxCapacityLevel,Math.round(Number(r.lanes)||1)));
+    if(laneLevel>1){ctx.fillStyle='#17272d';ctx.strokeStyle='#d8c58b';ctx.lineWidth=.8*z;ctx.beginPath();ctx.roundRect(p.x+14*z,p.y-17*z,12*z,10*z,2*z);ctx.fill();ctx.stroke();ctx.fillStyle='#f4dfa0';ctx.font=`bold ${7*z}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(laneLevel),p.x+20*z,p.y-12*z);}
     // Zebra crossing for T and four-way intersections, painted as small parallel bars.
     if(orth.length>=3){
       ctx.strokeStyle='#f4f1df';ctx.lineWidth=2.4*z;ctx.lineCap='butt';
@@ -802,8 +1440,8 @@ window.__mad={LY,T,SEC,setL,view:()=>({cx:camera.x,cy:camera.y,z:zoom,W,H}),pan:
 
   function ensureInfrastructureCache(){
     const roads=state.roads||[],walks=state.sidewalks||[],rails=state.railways||[];
-    const signature=a=>a.map(r=>Math.round(r.x)+','+Math.round(r.y)).join(';');
-    const keyValue=[W,H,dpr,zoom.toFixed(3),camera.x.toFixed(3),camera.y.toFixed(3),signature(walks),signature(roads),signature(rails)].join('|');
+    const signature=(a,withCapacity=false)=>a.map(r=>Math.round(r.x)+','+Math.round(r.y)+(withCapacity?':'+(Number(r.lanes)||1):'')).join(';');
+    const keyValue=[W,H,dpr,zoom.toFixed(3),camera.x.toFixed(3),camera.y.toFixed(3),signature(walks),signature(roads,true),signature(rails)].join('|');
     if(infrastructureCache&&infrastructureKey===keyValue)return;
     const layer=document.createElement('canvas');layer.width=Math.max(1,Math.ceil(W*dpr));layer.height=Math.max(1,Math.ceil(H*dpr));
     const g=layer.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -1088,7 +1726,7 @@ window.__mad={LY,T,SEC,setL,view:()=>({cx:camera.x,cy:camera.y,z:zoom,W,H}),pan:
       pixelShadow(p,37);for(let i=-1;i<=1;i++){const xx=p.x+i*22*z;isoBox(xx,p.y-3*z,10,10,i===0?'#d4d8d1':'#b8c7c4');pRect(xx-8*z,p.y-17*z,16*z,5*z,'#49788e');pRect(xx-6*z,p.y-16*z,4*z,4*z,'#a9dce1');pRect(xx+2*z,p.y-16*z,4*z,4*z,'#a9dce1');pRect(xx-2*z,p.y-6*z,4*z,2*z,'#e1b856');for(const d of [-6,6]){dot(xx+d*z,p.y+4*z,2.2,'#333a3b')}}return;
     }
     pixelShadow(p,v.type==='bus'?24:17);const color=v.type==='bus'?'#d8b34e':v.type==='truck'?'#6e9b82':(v.color||'#cfd9dc');
-    const w=v.type==='bus'?17:v.type==='truck'?16:13,h=v.type==='bus'?9:8;
+    const w=['bus','minibus'].includes(v.type)?17:v.type==='truck'?16:13,h=['bus','minibus'].includes(v.type)?9:8;
     pPoly([{x:p.x-w*z,y:p.y-4*z},{x:p.x-w*.65*z,y:p.y-h*z},{x:p.x+w*.45*z,y:p.y-h*z},{x:p.x+w*z,y:p.y-4*z},{x:p.x+w*.85*z,y:p.y+3*z},{x:p.x-w*.8*z,y:p.y+3*z}],shade(color,.72));
     pPoly([{x:p.x-w*z,y:p.y-4*z},{x:p.x-w*.65*z,y:p.y-h*z},{x:p.x+w*.45*z,y:p.y-h*z},{x:p.x+w*z,y:p.y-4*z},{x:p.x,y:p.y+2*z}],color);
     pPoly([{x:p.x-w*.65*z,y:p.y-h*z},{x:p.x-w*.35*z,y:p.y-(h+5)*z},{x:p.x+w*.25*z,y:p.y-(h+5)*z},{x:p.x+w*.45*z,y:p.y-h*z}],v.type==='bus'?'#4b7484':'#566f7e');
@@ -1155,6 +1793,506 @@ window.__mad={LY,T,SEC,setL,view:()=>({cx:camera.x,cy:camera.y,z:zoom,W,H}),pan:
   // Visual diagnostics stay outside the existing window.__mad interface.
 })();
 
+
+// ===== دفعة المرور 4: إشارات قابلة للبناء والتحكم =====
+(()=>{
+  CATEGORIES.find(c=>c.id==='roads').items.push(['signal','','إشارة مرور',180]);
+  META.signal=['إشارة مرور',''];
+  const originalPlaceAtWorld=placeAtWorld;
+  placeAtWorld=function(p){
+    if(activeTool!=='signal'){
+      if(!activeTool){const x=Math.round(p.x),y=Math.round(p.y),building=nearestBuilding(x,y);if(!(building&&dist(building,{x,y})<.9)){const report=analyzeRoadTile(x,y);if(report){selectedId=null;$('info-title').textContent='تحليل مقطع الطريق';$('info-body').innerHTML=`<div class="info-row"><span>حالة المرور</span><b>${report.level}</b></div><div class="info-row"><span>المركبات على المقطع</span><b>${report.vehicles}</b></div><div class="info-row"><span>مستوى السعة</span><b>${report.lanes}/4</b></div><div class="info-row"><span>السعة الاسمية والضغط</span><b>${report.vehicles}/${report.capacity} · ${Math.round(report.utilization*100)}%</b></div><div class="info-row"><span>الوصلات المتصلة</span><b>${report.degree}</b></div><div class="info-row"><span>الأسباب</span><b>${report.causes.join(' ')}</b></div><div class="info-row"><span>اقتراحات الحل</span><b>${report.suggestions.join(' ')}</b></div><div class="info-actions">${report.lanes<4?`<button class="main-btn" id="upgrade-road-capacity">ترقية السعة (${report.lanes*90} عملة)</button>`:''}<button class="alt" id="close-road-analysis">إغلاق التفاصيل</button></div>`;$('info-panel').classList.add('open');const upgrade=$('upgrade-road-capacity');if(upgrade)upgrade.onclick=()=>{const result=upgradeRoadCapacity(x,y);if(!result.ok){notify(result.reason);return;}notify(`تمت ترقية الطريق إلى مستوى سعة ${result.lanes}.`);placeAtWorld({x,y});};$('close-road-analysis').onclick=closeInfo;return;}}}
+      return originalPlaceAtWorld(p);
+    }
+    const x=Math.round(p.x),y=Math.round(p.y),result=createTrafficSignal(x,y,180);
+    if(!result.ok){notify(result.reason);return;}
+    recomputeCity();updateStats();save();notify('تم تركيب إشارة المرور. اضغط عليها لضبط توقيت الاتجاهين.');
+  };
+  const originalUpdateInfo=updateInfo;
+  let refreshSelectedSignalPhase=null;
+  updateInfo=function(b){
+    originalUpdateInfo(b);
+    refreshSelectedSignalPhase=null;
+    if(b.type!=='signal')return;
+    const body=$('info-body');
+    const upgrade=body.querySelector('[data-action="upgrade"]');if(upgrade)upgrade.remove();
+    body.insertAdjacentHTML('beforeend',`<div class="info-row"><span>التحكم</span><b>إشارة تقاطع ثنائية الاتجاه</b></div>
+      <label class="label" for="signal-x">الأخضر لمحور شرق وغرب: <b id="signal-x-value">${b.greenX||8}</b> ثوانٍ</label>
+      <input class="field-control" id="signal-x" type="range" min="5" max="30" value="${b.greenX||8}">
+      <label class="label" for="signal-y">الأخضر لمحور شمال وجنوب: <b id="signal-y-value">${b.greenY||8}</b> ثوانٍ</label>
+      <input class="field-control" id="signal-y" type="range" min="5" max="30" value="${b.greenY||8}">
+      <div class="info-row"><span>الطور الحالي</span><b id="signal-phase">—</b></div>
+      <p style="font-size:11px;color:#718477;margin:6px 0">المركبة تقف قبل التقاطع عند الأحمر، وتتحرك عند أخضر اتجاهها. الإعدادات محفوظة مع المدينة.</p>`);
+    const x=$('signal-x'),y=$('signal-y');
+    x.oninput=()=>{$('signal-x-value').textContent=x.value};
+    y.oninput=()=>{$('signal-y-value').textContent=y.value};
+    const refreshSignalPanel=()=>{const phase=$('signal-phase');if(!phase)return;const axis=trafficSignalGreenAxis(b,state.simTime||0);phase.textContent=axis==='x'?'أخضر شرق وغرب · أحمر شمال وجنوب':'أخضر شمال وجنوب · أحمر شرق وغرب'};
+    refreshSelectedSignalPhase=refreshSignalPanel;
+    const commit=()=>{b.greenX=Number(x.value);b.greenY=Number(y.value);save();refreshSignalPanel();};
+    x.onchange=commit;y.onchange=commit;refreshSignalPanel();
+  };
+  const originalDrawBuilding=drawBuilding;
+  function paintSignal(b){
+    const p=worldToScreen(b.x,b.y),z=zoom,axis=trafficSignalGreenAxis(b,state?.simTime||0);
+    ctx.save();ctx.fillStyle='#182a2b66';ctx.beginPath();ctx.ellipse(p.x+4*z,p.y+2*z,10*z,4*z,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#4b5557';ctx.lineWidth=3*z;ctx.beginPath();ctx.moveTo(p.x+8*z,p.y-2*z);ctx.lineTo(p.x+8*z,p.y-29*z);ctx.stroke();
+    ctx.fillStyle='#2b3438';ctx.strokeStyle='#9ca8a3';ctx.lineWidth=1*z;ctx.beginPath();ctx.roundRect(p.x-1*z,p.y-38*z,18*z,24*z,3*z);ctx.fill();ctx.stroke();
+    const red=axis==='x'?'#dc4c3e':'#5c2928',green=axis==='x'?'#1f7548':'#3d5b48';
+    ctx.beginPath();ctx.arc(p.x+8*z,p.y-32*z,3.1*z,0,Math.PI*2);ctx.fillStyle=red;ctx.fill();
+    ctx.beginPath();ctx.arc(p.x+8*z,p.y-21*z,3.1*z,0,Math.PI*2);ctx.fillStyle=green;ctx.fill();ctx.restore();
+    if(selectedId===b.id){ctx.save();ctx.strokeStyle='#ffe17d';ctx.lineWidth=2*z;ctx.setLineDash([4*z,3*z]);ctx.strokeRect(p.x-8*z,p.y-43*z,32*z,48*z);ctx.restore();}
+  }
+  drawBuilding=function(b){if(b.type==='signal'){paintSignal(b);return;}originalDrawBuilding(b);};
+  const originalDraw=draw;
+  draw=function(t){originalDraw(t);if(!state)return;const trafficMode=document.querySelector('#xr button[data-k="traffic"].on');
+    if(trafficMode)state.buildings.filter(b=>b.type==='signal').forEach(b=>{if(!transitGraph('road').nodes.has(transitNodeKey(b.x,b.y)))return;const p=worldToScreen(b.x,b.y);ctx.save();ctx.strokeStyle='#f5f2dc';ctx.lineWidth=2*zoom;ctx.beginPath();ctx.arc(p.x,p.y-9*zoom,13*zoom,0,Math.PI*2);ctx.stroke();ctx.restore();});
+  };
+  const originalUpdate=update;
+  update=function(dt){if(state&&!paused)state.simTime=(Number(state.simTime)||0)+dt;originalUpdate(dt);if(refreshSelectedSignalPhase)refreshSelectedSignalPhase();};
+  const previous=window.__mad||{};
+  window.__mad={...previous,traffic:{phase:trafficSignalGreenAxis,allows:trafficSignalAllows,create:createTrafficSignal,analyze:analyzeRoadTile,metrics:roadTrafficMetrics,upgrade:upgradeRoadCapacity,signals:()=>state?state.buildings.filter(b=>b.type==='signal'):[],clock:()=>state?.simTime||0},zones:{distance:roadDistanceBetweenPoints,entrance:nearestRoadEntrance,distances:transitDistanceMap}};
 })();
+
+})();
+// ===== EMERGENCY RESPONSE NETWORK: staff, responders, incidents and road dispatch =====
+(()=>{
+ const emergencyTuning=GAME_CONFIG.services||{emergencyStaffHireCost:35,firstIncidentDelayDays:3,incidentIntervalDays:4,emergencyUnitCost:{police:190,fire:280,ambulance:240}};
+ const EMERGENCY_SERVICE_CONFIG={
+  police:{label:'الشرطة',vehicle:'دورية شرطة',cost:emergencyTuning.emergencyUnitCost.police,color:'#315f91',icon:'patrol'},
+  fire:{label:'الإطفاء',vehicle:'سيارة إطفاء',cost:emergencyTuning.emergencyUnitCost.fire,color:'#c34d3e',icon:'firetruck'},
+  ambulance:{label:'الإسعاف',vehicle:'سيارة إسعاف',cost:emergencyTuning.emergencyUnitCost.ambulance,color:'#e8e9df',icon:'ambulance'}
+ };
+ function ensureEmergencyState(){
+  if(!state)return;
+  state.emergencies=Array.isArray(state.emergencies)?state.emergencies:[];
+  state.emergencyControl=state.emergencyControl&&typeof state.emergencyControl==='object'?state.emergencyControl:{};
+  if(!Number.isFinite(state.emergencyControl.nextIncidentDay))state.emergencyControl.nextIncidentDay=(state.day||1)+emergencyTuning.firstIncidentDelayDays;
+  if(!Number.isFinite(state.emergencyControl.completedResponses))state.emergencyControl.completedResponses=0;
+  for(const b of state.buildings||[]){
+   if(!EMERGENCY_SERVICE_CONFIG[b.type])continue;
+   if(!Number.isFinite(b.workers))b.workers=0;
+   if(!Number.isFinite(b.respondersBuilt))b.respondersBuilt=0;
+   if(!Number.isFinite(b.completedResponses))b.completedResponses=0;
+   const actual=(state.vehicles||[]).filter(v=>v.emergencyResponder&&v.stationId===b.id).length;
+   b.respondersBuilt=Math.max(b.respondersBuilt,actual);
+  }
+  for(const v of state.vehicles||[]){
+   if(!v.emergencyResponder)continue;
+   if(!v.emergencyMode)v.emergencyMode='idle';
+   if(v.emergencyIdle===undefined)v.emergencyIdle=v.emergencyMode==='idle';
+  }
+ }
+ function incidentTarget(incident){return (state.buildings||[]).find(b=>b.id===incident.targetBuildingId&&HT.includes(b.type))||null;}
+ function serviceStation(id){return (state.buildings||[]).find(b=>b.id===id&&EMERGENCY_SERVICE_CONFIG[b.type])||null;}
+ function emergencyRoute(vehicle,target){
+  const graph=transitGraph('road');
+  const start=nearestTransitNode(graph,vehicle.x,vehicle.y,.9);
+  const end=target&&nearestRoadEntrance(graph,target.x,target.y,1.75);
+  if(!start||!end)return false;
+  const path=findTransitPath(graph,start.key,end.node.key);
+  if(!path)return false;
+  vehicle.route=path;vehicle.routeIndex=path.length>1?1:path.length;
+  vehicle.routeRevision=transitRevision;vehicle.emergencyTargetNode=end.node.key;
+  vehicle.stalled=false;vehicle.emergencyRetry=0;
+  return true;
+ }
+ function dispatchAvailableEmergencies(){
+  ensureEmergencyState();
+  const waiting=state.emergencies.filter(i=>['waiting','waiting_route'].includes(i.status)).sort((a,b)=>(a.createdDay||0)-(b.createdDay||0));
+  let assigned=0;
+  for(const incident of waiting){
+   const target=incidentTarget(incident);if(!target){incident.status='cancelled';continue;}
+   const candidates=state.vehicles.filter(v=>v.emergencyResponder&&v.emergencyKind===incident.serviceType&&v.emergencyMode==='idle'&&v.emergencyIdle);
+   candidates.sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y));
+   const vehicle=candidates.find(v=>emergencyRoute(v,target));
+   if(!vehicle){incident.status='waiting_route';continue;}
+   vehicle.emergencyMode='outbound';vehicle.emergencyIdle=false;vehicle.emergencyIncidentId=incident.id;vehicle.emergencyHandling=0;
+   incident.vehicleId=vehicle.id;incident.stationId=vehicle.stationId;incident.status='dispatched';incident.dispatchedDay=state.day||1;
+   assigned++;
+  }
+  return assigned;
+ }
+ function createEmergencyIncident(){
+  ensureEmergencyState();
+  const stations=state.buildings.filter(b=>EMERGENCY_SERVICE_CONFIG[b.type]);
+  const homes=state.buildings.filter(b=>HT.includes(b.type));
+  if(!stations.length||!homes.length)return null;
+  const active=state.emergencies.filter(i=>!['resolved','cancelled'].includes(i.status)).length;
+  const responderCount=state.vehicles.filter(v=>v.emergencyResponder).length;
+  if(active>=Math.max(2,responderCount*2))return null;
+  const services=[...new Set(stations.map(b=>b.type))];
+  const serviceType=services[((state.day||1)-1)%services.length];
+  const target=homes[((state.day||1)*7+state.population)%homes.length];
+  const incident={id:state.nextId++,type:serviceType,serviceType,targetBuildingId:target.id,severity:1+((state.day||1)%3),status:'waiting',createdDay:state.day||1,vehicleId:null,stationId:null};
+  state.emergencies.push(incident);
+  if(state.emergencies.length>40)state.emergencies=state.emergencies.slice(-40);
+  dispatchAvailableEmergencies();
+  return incident;
+ }
+ function maybeCreateEmergencyIncident(){
+  ensureEmergencyState();
+  if((state.day||1)<state.emergencyControl.nextIncidentDay)return null;
+  const incident=createEmergencyIncident();
+  state.emergencyControl.nextIncidentDay=(state.day||1)+emergencyTuning.incidentIntervalDays;
+  return incident;
+ }
+ function hireEmergencyStaff(building){
+  ensureEmergencyState();
+  if(!EMERGENCY_SERVICE_CONFIG[building.type])return false;
+  if(state.coins<emergencyTuning.emergencyStaffHireCost){notify(`تحتاج ${emergencyTuning.emergencyStaffHireCost} عملة لتعيين فرد خدمة.`);return false;}
+  state.coins-=emergencyTuning.emergencyStaffHireCost;building.workers=(building.workers||0)+1;
+  notify(`تم تعيين فرد جديد في ${EMERGENCY_SERVICE_CONFIG[building.type].label}.`);
+  return true;
+ }
+ function orderEmergencyResponder(building){
+  ensureEmergencyState();
+  const config=EMERGENCY_SERVICE_CONFIG[building.type];if(!config)return false;
+  const graph=transitGraph('road'),entrance=nearestRoadEntrance(graph,building.x,building.y,1.75);
+  if(!entrance||(graph.components[graph.componentByNode.get(entrance.node.key)]||[]).length<2){notify('وصّل مركز الخدمة بشبكة طرق متصلة من قطعتين على الأقل.');return false;}
+  const units=state.vehicles.filter(v=>v.emergencyResponder&&v.stationId===building.id).length;
+  const capacity=Math.max(1,Math.min(3,building.level||1));
+  if(units>=capacity){notify('وصل المركز إلى سعة وحداته الحالية؛ طوّره لزيادة السعة حتى 3 وحدات.');return false;}
+  if((building.workers||0)<=units){notify('عيّن فردًا إضافيًا قبل شراء وحدة استجابة جديدة.');return false;}
+  if(state.coins<config.cost){notify(`تحتاج ${config.cost} عملة لشراء ${config.vehicle}.`);return false;}
+  state.coins-=config.cost;
+  const vehicle={id:state.nextId++,type:'car',x:entrance.node.x,y:entrance.node.y,phase:0,speed:.78,route:[],routeIndex:0,routeRevision:transitRevision,stalled:false,color:config.color,emergencyResponder:true,emergencyKind:building.type,emergencyMode:'idle',emergencyIdle:true,stationId:building.id,emergencyIncidentId:null,emergencyHandling:0};
+  state.vehicles.push(vehicle);building.respondersBuilt=units+1;
+  notify(`تم شراء ${config.vehicle} وربطه بمركز ${config.label}.`);
+  dispatchAvailableEmergencies();
+  return true;
+ }
+ function upgradeEmergencyStation(building){
+  if(!EMERGENCY_SERVICE_CONFIG[building.type])return false;
+  if((building.level||1)>=3){notify('وصل مركز الخدمة إلى المستوى الثالث بالفعل.');return true;}
+  const cost=100*(building.level||1);
+  if(state.coins<cost){notify(`تحتاج ${cost} عملة لتطوير المركز.`);return true;}
+  state.coins-=cost;building.level=(building.level||1)+1;
+  notify('تم تطوير مركز الاستجابة وزيادة سعة الوحدات.');return true;
+ }
+ function updateEmergencyVehicles(dt){
+  ensureEmergencyState();
+  dispatchAvailableEmergencies();
+  const graph=transitGraph('road');
+  for(const v of state.vehicles.filter(q=>q.emergencyResponder)){
+   if(v.emergencyMode==='idle')continue;
+   const incident=state.emergencies.find(i=>i.id===v.emergencyIncidentId);
+   const station=serviceStation(v.stationId);
+   if(!station){v.emergencyMode='idle';v.emergencyIdle=true;v.emergencyIncidentId=null;v.route=[];continue;}
+   if(v.emergencyMode==='handling'){
+    v.emergencyHandling=Math.max(0,(v.emergencyHandling||0)-dt);
+    if(v.emergencyHandling<=0){
+     if(incident&&incident.status!=='resolved'){
+      incident.status='resolved';incident.resolvedDay=state.day||1;
+      const reward=25+(incident.severity||1)*20;state.coins=(state.coins||0)+reward;
+      state.emergencyControl.completedResponses++;station.completedResponses=(station.completedResponses||0)+1;
+      if(typeof addMood==='function')addMood(2);
+      notify(`تم التعامل مع بلاغ ${EMERGENCY_SERVICE_CONFIG[v.emergencyKind].label} بنجاح. +${reward} عملة.`);
+     }
+     v.emergencyMode='returning';
+     if(!emergencyRoute(v,station)){v.stalled=true;v.emergencyRetry=0;}
+    }
+    continue;
+   }
+   const target=v.emergencyMode==='outbound'?incidentTarget(incident):station;
+   if(!target){v.emergencyMode='returning';if(!emergencyRoute(v,station))v.stalled=true;continue;}
+   const routeValid=Array.isArray(v.route)&&v.route.length>0&&v.route.every(k=>graph.nodes.has(k))&&v.route.slice(Math.max(1,v.routeIndex||1)).every((k,i)=>{const prev=v.route[Math.max(0,(v.routeIndex||1)-1)+i];return !!graph.nodes.get(prev)?.edges.some(e=>e.key===k);});
+   if(v.routeRevision!==transitRevision||!routeValid||v.stalled){
+    if(!emergencyRoute(v,target)){v.stalled=true;v.routeRevision=transitRevision;v.emergencyRetry=(v.emergencyRetry||0)+dt;continue;}
+   }
+   let budget=Math.max(0,(v.speed||.75)*dt),guard=0;
+   while(budget>.0001&&v.routeIndex<v.route.length&&guard++<12){
+    const node=graph.nodes.get(v.route[v.routeIndex]);if(!node){v.routeRevision=-1;break;}
+    const dx=node.x-v.x,dy=node.y-v.y,d=Math.hypot(dx,dy);
+    if(d<=.0001){v.x=node.x;v.y=node.y;v.routeIndex++;continue;}
+    const step=Math.min(d,budget);v.x+=dx/d*step;v.y+=dy/d*step;budget-=step;
+    if(step>=d-.0001){v.x=node.x;v.y=node.y;v.routeIndex++;}else break;
+   }
+   if(v.routeIndex>=v.route.length){
+    if(v.emergencyMode==='outbound'){
+     if(incident){incident.status='handling';incident.arrivedDay=state.day||1;}
+     v.emergencyMode='handling';v.emergencyHandling=6+(incident?.severity||1)*2;
+    }else if(v.emergencyMode==='returning'){
+     v.emergencyMode='idle';v.emergencyIdle=true;v.emergencyIncidentId=null;v.route=[];v.routeIndex=0;v.stalled=false;
+    }
+   }
+  }
+  dispatchAvailableEmergencies();
+ }
+ function emergencyPanel(building){
+  const config=EMERGENCY_SERVICE_CONFIG[building.type];if(!config)return;
+  ensureEmergencyState();
+  const units=state.vehicles.filter(v=>v.emergencyResponder&&v.stationId===building.id);
+  const related=state.emergencies.filter(i=>i.serviceType===building.type&&!['resolved','cancelled'].includes(i.status));
+  const completed=building.completedResponses||0;
+  const statusName={waiting:'بانتظار وحدة',waiting_route:'المسار غير متصل',dispatched:'في الطريق',handling:'تعامل مع البلاغ'};
+  $('info-body').insertAdjacentHTML('beforeend',
+   `<div class="info-row"><span>نوع الاستجابة</span><b>${config.label}</b></div>`+
+   `<div class="info-row"><span>المستوى</span><b>${building.level||1} / 3</b></div>`+
+   `<div class="info-row"><span>أفراد الخدمة</span><b>${building.workers||0}</b></div>`+
+   `<div class="info-row"><span>وحدات الاستجابة</span><b>${units.length} / ${Math.min(3,building.level||1)}</b></div>`+
+   `<div class="info-row"><span>البلاغات المفتوحة</span><b>${related.length}</b></div>`+
+   `<div class="info-row"><span>استجابات مكتملة</span><b>${completed}</b></div>`+
+   related.map(i=>{const target=incidentTarget(i);return `<div class="info-row"><span>بلاغ #${i.id} · ${target?`مبنى ${i.targetBuildingId}`:'موقع غير متاح'}</span><b>${statusName[i.status]||i.status}</b></div>`;}).join('')+
+   `<div class="info-actions"><button data-emergency-action="hire">تعيين فرد خدمة · ${emergencyTuning.emergencyStaffHireCost}</button><button class="alt" data-emergency-action="order" ${units.length>=(building.level||1)||(building.workers||0)<=units.length?'disabled':''}>شراء ${config.vehicle} · ${config.cost}</button></div>`+
+   `<p>الوحدات تتحرك على الطرق المتصلة إلى البلاغ، تعالجه، ثم تعود إلى المركز. كل مركز يستوعب وحدة لكل مستوى بحد أقصى 3.</p>`
+  );
+  $('info-body').querySelectorAll('[data-emergency-action]').forEach(btn=>btn.addEventListener('click',()=>{
+   const action=btn.dataset.emergencyAction;
+   if(action==='hire')hireEmergencyStaff(building);else orderEmergencyResponder(building);
+   recomputeCity();updateStats();save();updateInfo(building);
+  }));
+ }
+ const originalUpdateInfo=updateInfo;
+ updateInfo=function(building){ensureEmergencyState();originalUpdateInfo(building);if(EMERGENCY_SERVICE_CONFIG[building.type])emergencyPanel(building);};
+ const originalBuildingAction=buildingAction;
+ buildingAction=function(building,action){
+  ensureEmergencyState();
+  if(EMERGENCY_SERVICE_CONFIG[building.type]&&action==='upgrade'){
+   upgradeEmergencyStation(building);recomputeCity();updateStats();save();updateInfo(building);return;
+  }
+  return originalBuildingAction(building,action);
+ };
+ const originalMoveVehicles=moveVehicles;
+ moveVehicles=function(dt){
+  ensureEmergencyState();
+  const responders=state.vehicles.filter(v=>v.emergencyResponder);
+  if(responders.length){state.vehicles=state.vehicles.filter(v=>!v.emergencyResponder);originalMoveVehicles(dt);state.vehicles.push(...responders);}
+  else originalMoveVehicles(dt);
+ };
+ const originalDayTick=dayTick;
+ dayTick=function(){ensureEmergencyState();originalDayTick();ensureEmergencyState();
+  const serviceWorkers=state.buildings.filter(b=>EMERGENCY_SERVICE_CONFIG[b.type]).reduce((n,b)=>n+(b.workers||0),0);
+  state.coins=Math.max(0,(state.coins||0)-serviceWorkers*3);
+  const incident=maybeCreateEmergencyIncident();if(incident)notify(`بلاغ جديد: ${EMERGENCY_SERVICE_CONFIG[incident.serviceType].label} مطلوب قرب أحد المباني السكنية.`);
+  dispatchAvailableEmergencies();save();updateStats();
+ };
+ const originalUpdate=update;
+ update=function(dt){if(!state||paused)return;ensureEmergencyState();originalUpdate(dt);updateEmergencyVehicles(dt);};
+ const originalDrawCar=drawCar;
+ drawCar=function(v,t){originalDrawCar(v,t);if(!v.emergencyResponder)return;const p=worldToScreen(v.x,v.y),z=zoom,flash=Math.floor((t||0)/170)%2===0;ctx.save();ctx.fillStyle='#253239';ctx.fillRect(p.x-3*z,p.y-15*z,6*z,3*z);ctx.fillStyle=flash?'#ef463f':'#4d7de0';ctx.fillRect(p.x-3*z,p.y-15*z,3*z,3*z);ctx.fillStyle=flash?'#4d7de0':'#ef463f';ctx.fillRect(p.x,p.y-15*z,3*z,3*z);ctx.restore();};
+ const originalDraw=draw;
+ draw=function(){originalDraw();if(!state)return;for(const incident of state.emergencies||[]){if(['resolved','cancelled'].includes(incident.status))continue;const target=incidentTarget(incident);if(!target)continue;const p=worldToScreen(target.x,target.y),z=zoom,pulse=1+Math.sin(performance.now()/180)*.12;ctx.save();ctx.strokeStyle=incident.serviceType==='fire'?'#e64f3f':incident.serviceType==='ambulance'?'#f4eee0':'#f5ce54';ctx.lineWidth=2*z;ctx.beginPath();ctx.arc(p.x,p.y-25*z,11*z*pulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle=incident.serviceType==='fire'?'#a83a2f':incident.serviceType==='ambulance'?'#d34b46':'#315f91';ctx.beginPath();ctx.arc(p.x,p.y-25*z,3*z,0,Math.PI*2);ctx.fill();ctx.restore();}};
+ ensureEmergencyState();
+ window.__mad={...(window.__mad||{}),emergency:{config:EMERGENCY_SERVICE_CONFIG,ensure:ensureEmergencyState,route:emergencyRoute,dispatch:dispatchAvailableEmergencies,createIncident:createEmergencyIncident,maybeCreate:maybeCreateEmergencyIncident,hire:hireEmergencyStaff,order:orderEmergencyResponder,upgrade:upgradeEmergencyStation,update:updateEmergencyVehicles}};
+})();
+// ===== END EMERGENCY RESPONSE NETWORK =====
+
+// ===== FARM PLOTS: separate crop beds, road-connected water and field workers =====
+(()=>{
+ const FARMING_TUNING=GAME_CONFIG.farming||{waterRoadRange:13,plotBaseYield:2,workerYieldDivisor:3,maxWorkerYieldBonus:2,growthPerWorker:.12,maxWorkerGrowthBonus:1.5};
+ const FARM_PLOT_OFFSETS=[[-2,-1],[-1,-2],[1,-2],[2,-1],[2,1],[1,2],[-1,2],[-2,1]];
+ function plotBlocked(farm,x,y){
+  return state.roads.some(r=>r.x===x&&r.y===y)||(state.sidewalks||[]).some(r=>r.x===x&&r.y===y)||isRiverCell(x,y)||state.buildings.some(b=>b.id!==farm.id&&Math.round(b.x)===x&&Math.round(b.y)===y);
+ }
+ function ensureFarmPlots(farm){
+  if(!farm||farm.type!=='farm')return [];
+  if(Array.isArray(farm.plots)&&farm.plots.length)return farm.plots;
+  const crop=CROP[farm.crop]||CROP.wheat;
+  farm.plots=FARM_PLOT_OFFSETS.map(([dx,dy],i)=>({id:`${farm.id}-${i+1}`,x:Math.round(farm.x)+dx,y:Math.round(farm.y)+dy,crop:farm.crop||'wheat',growth:0,seeded:!!farm.seeded,harvests:0,stock:0})).filter(p=>!plotBlocked(farm,p.x,p.y));
+  farm.plotCount=farm.plots.length;
+  farm.plots.forEach(p=>{if(!CROP[p.crop])p.crop=crop===CROP.wheat?'wheat':farm.crop;});
+  return farm.plots;
+ }
+ function farmWaterConnected(farm){
+  if(!farm||!state)return false;
+  const sources=state.buildings.filter(s=>['water','tank','well'].includes(s.type));
+  return sources.some(source=>roadDistanceBetweenPoints(source,farm,1.75,FARMING_TUNING.waterRoadRange)<=FARMING_TUNING.waterRoadRange);
+ }
+ function updateFarmPlots(farm,dt){
+  const plots=ensureFarmPlots(farm);
+  if(farm.auto===false||!farm.seeded||(farm.workers||0)<1||!farmWaterConnected(farm))return;
+  const speed=1+Math.min(FARMING_TUNING.maxWorkerGrowthBonus,(farm.workers||0)*FARMING_TUNING.growthPerWorker);
+  for(const plot of plots){
+   if(!plot.seeded||plotBlocked(farm,plot.x,plot.y))continue;
+   const crop=CROP[plot.crop]||CROP.wheat;
+   plot.growth=Math.min(1.5,(plot.growth||0)+dt*speed/Math.max(20,crop.time));
+   if(plot.growth<1)continue;
+   const fieldStock=FARMING_TUNING.plotBaseYield+Math.min(FARMING_TUNING.maxWorkerYieldBonus,Math.floor((farm.workers||0)/FARMING_TUNING.workerYieldDivisor));
+   const inventory=plot.crop==='wheat'?'grain':plot.crop;
+   state[inventory]=(state[inventory]||0)+fieldStock;
+   state.food=(state.food||0)+.5;
+   plot.harvests=(plot.harvests||0)+1;plot.growth-=1;plot.stock=0;
+   farm.harvests=(farm.harvests||0)+1;
+   state.seeds=Math.max(0,(state.seeds||0)-1);
+   if(state.seeds<=0)plot.seeded=false;
+  }
+  farm.plotCount=plots.length;
+  farm.growth=plots.length?plots.reduce((n,p)=>n+(p.growth||0),0)/plots.length:0;
+  farm.seeded=plots.some(p=>p.seeded);
+  farm.stock=plots.reduce((n,p)=>n+(p.stock||0),0);
+ }
+ function drawFarmPlots(farm){
+  const plots=ensureFarmPlots(farm),z=zoom;
+  for(const plot of plots){
+   if(plotBlocked(farm,plot.x,plot.y))continue;
+   const p=worldToScreen(plot.x,plot.y),growth=clamp(plot.growth||0,0,1);
+   pPoly([{x:p.x,y:p.y-4*z},{x:p.x+13*z,y:p.y+2*z},{x:p.x,y:p.y+9*z},{x:p.x-13*z,y:p.y+2*z}],'#795d3d','#59472f');
+   pPoly([{x:p.x,y:p.y-3*z},{x:p.x+10*z,y:p.y+2*z},{x:p.x,y:p.y+7*z},{x:p.x-10*z,y:p.y+2*z}],growth>.72?'#6f9d4d':growth>.25?'#8c9b55':'#98764b');
+   if(growth>.08){
+    const height=(3+growth*8)*z;
+    for(let i=-1;i<=1;i++){
+     pRect(p.x+i*5*z-1*z,p.y+1*z-height,2*z,height,'#3f6f39');
+     pRect(p.x+i*5*z-3*z,p.y+1*z-height*.7,3*z,2*z,'#9db95b');
+     pRect(p.x+i*5*z+1*z,p.y+1*z-height*.85,3*z,2*z,'#b5cc68');
+    }
+   }else{
+    for(let i=-1;i<=1;i++)pRect(p.x+i*5*z-1*z,p.y+1*z,2*z,2*z,'#d4bd85');
+   }
+  }
+ }
+ const originalAddBuilding=addBuilding;
+ addBuilding=function(type,x,y){
+  const roundedX=Math.round(x),roundedY=Math.round(y);
+  originalAddBuilding(type,x,y);
+  if(type==='farm'){
+   const farm=state.buildings.find(b=>b.type==='farm'&&Math.round(b.x)===roundedX&&Math.round(b.y)===roundedY);
+   if(farm){ensureFarmPlots(farm);save();}
+  }
+ };
+ const originalUpdateFarm=updateFarm;
+ updateFarm=function(farm,dt){
+  if(!farm||farm.type!=='farm')return originalUpdateFarm(farm,dt);
+  updateFarmPlots(farm,dt);
+ };
+ const originalMovePeople=movePeople;
+ movePeople=function(dt){
+  const farmWorkers=state.people.filter(p=>p.role==='worker'&&state.buildings.some(b=>b.id===p.homeId&&b.type==='farm'));
+  if(!farmWorkers.length){originalMovePeople(dt);return;}
+  state.people=state.people.filter(p=>!farmWorkers.includes(p));
+  originalMovePeople(dt);
+  state.people.push(...farmWorkers);
+  for(const worker of farmWorkers){
+   const farm=state.buildings.find(b=>b.id===worker.homeId&&b.type==='farm');if(!farm)continue;
+   const plots=ensureFarmPlots(farm).filter(p=>!plotBlocked(farm,p.x,p.y));
+   if(!plots.length){worker.target={x:farm.x,y:farm.y};continue;}
+   if(!Number.isInteger(worker.plotIndex))worker.plotIndex=farmWorkers.indexOf(worker)%plots.length;
+   let target=plots[worker.plotIndex%plots.length];
+   if(!worker.target||dist(worker,worker.target)<.15){worker.plotIndex=(worker.plotIndex+1)%plots.length;target=plots[worker.plotIndex];worker.target={x:target.x,y:target.y};}
+   const distance=dist(worker,worker.target);
+   if(distance>.02){worker.x+=(worker.target.x-worker.x)/distance*worker.speed*dt;worker.y+=(worker.target.y-worker.y)/distance*worker.speed*dt;}
+   worker.phase=(worker.phase||0)+dt*4;
+   worker.task='fieldwork';
+  }
+ };
+ const originalDrawBuilding=drawBuilding;
+ drawBuilding=function(building){if(building.type==='farm')drawFarmPlots(building);originalDrawBuilding(building);};
+ const originalUpdateInfo=updateInfo;
+ updateInfo=function(building){
+  originalUpdateInfo(building);
+  if(building.type!=='farm')return;
+  const plots=ensureFarmPlots(building),growing=plots.filter(p=>p.seeded).length,ready=plots.filter(p=>(p.growth||0)>=1).length;
+  const water=farmWaterConnected(building);
+  $('info-body').insertAdjacentHTML('beforeend',
+   `<div class="info-row"><span>قطع الزراعة المستقلة</span><b>${plots.length}</b></div>`+
+   `<div class="info-row"><span>حقول مزروعة</span><b>${growing}</b></div>`+
+   `<div class="info-row"><span>حقول جاهزة للحصاد</span><b>${ready}</b></div>`+
+   `<div class="info-row"><span>مصدر المياه عبر الطرق</span><b>${water?'متصل':'غير متصل'}</b></div>`+
+   `<p>كل قطعة تنمو وتحصد بشكل مستقل. العمال يتحركون بين القطع، ويتوقف النمو إذا انقطع اتصال مصدر المياه بشبكة الطرق. أوقف العمل التلقائي من زر المزرعة لإيقاف الحقول.</p>`
+  );
+  const cropSelect=$('crop-select');
+  if(cropSelect){const oldChange=cropSelect.onchange;cropSelect.onchange=()=>{oldChange?.();plots.forEach(plot=>{plot.crop=cropSelect.value;});save();};}
+ };
+ const originalBuildingAction=buildingAction;
+ buildingAction=function(building,action){
+  const result=originalBuildingAction(building,action);
+  if(building.type==='farm'&&action==='seed'){
+   const plots=ensureFarmPlots(building);
+   for(const plot of plots){if(!plot.seeded){plot.seeded=true;plot.growth=0;}plot.crop=building.crop||'wheat';}
+   building.seeded=plots.length>0;save();updateInfo(building);
+  }
+  return result;
+ };
+ ensureFarmPlotsForAll();
+ function ensureFarmPlotsForAll(){if(!state)return;(state.buildings||[]).filter(b=>b.type==='farm').forEach(ensureFarmPlots);}
+ window.__mad={...(window.__mad||{}),farming:{ensurePlots:ensureFarmPlots,waterConnected:farmWaterConnected,update:updateFarmPlots,plots:f=>ensureFarmPlots(f)}};
+})();
+// ===== END FARM PLOTS =====
+
+
+// ===== SIDEWALK CROSSWALK MARKINGS AND DEBUG API =====
+(()=>{
+ const originalDraw=draw;
+ draw=function(t){
+  originalDraw(t);if(!state)return;
+  const graph=transitGraph('walk');if(!graph.crosswalks?.length)return;
+  ctx.save();ctx.fillStyle='rgba(248,242,220,.88)';
+  for(const crossing of graph.crosswalks){
+   const p=worldToScreen(crossing.x,crossing.y),z=zoom,bar=Math.max(1,1.25*z),length=4.2*z;
+   for(let i=-2;i<=2;i++){
+    if(crossing.axis==='x')ctx.fillRect(p.x+i*2.1*z-bar*.5,p.y-length*.5,bar,length);
+    else ctx.fillRect(p.x-length*.5,p.y+i*2.1*z-bar*.5,length,bar);
+   }
+  }
+  ctx.restore();
+ };
+ window.__mad={...(window.__mad||{}),pedestrians:{graph:()=>transitGraph('walk'),plan:planPedestrianTrip,advance:advancePedestrian}};
+})();
+// ===== END SIDEWALK CROSSWALK MARKINGS =====
+
+
+// ===== GAME UI EMOJI FILTER: keep labels and Canvas text symbol-free =====
+(()=>{
+ const stripGameEmoji=value=>String(value??'').replace(/[0-9#*]\uFE0F?\u20E3/g,'').replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D\u20E3]/gu,'').replace(/[ \t]{2,}/g,' ').trim();
+ function sanitizeNode(node){
+  if(!node)return;
+  if(node.nodeType===3){const clean=stripGameEmoji(node.nodeValue);if(clean!==node.nodeValue)node.nodeValue=clean;return;}
+  if(node.nodeType!==1||/^(SCRIPT|STYLE)$/.test(node.tagName))return;
+  for(const attr of ['title','aria-label','alt','placeholder'])if(node.hasAttribute(attr)){const value=node.getAttribute(attr),clean=stripGameEmoji(value);if(clean!==value)node.setAttribute(attr,clean);}
+  for(const child of Array.from(node.childNodes||[]))sanitizeNode(child);
+ }
+ if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.__madEmojiFiltered){
+  const originalFillText=CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText=function(text,...args){return originalFillText.call(this,stripGameEmoji(text),...args);};
+  Object.defineProperty(CanvasRenderingContext2D.prototype,'__madEmojiFiltered',{value:true});
+ }
+ if(typeof document!=='undefined'&&document.body){
+  sanitizeNode(document.body);
+  if(typeof MutationObserver!=='undefined'){
+   const observer=new MutationObserver(records=>records.forEach(record=>{
+    if(record.type==='characterData')sanitizeNode(record.target);
+    if(record.type==='attributes')sanitizeNode(record.target);
+    if(record.type==='childList')record.addedNodes.forEach(sanitizeNode);
+   }));
+   observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','alt','placeholder']});
+  }
+ }
+ window.__mad={...(window.__mad||{}),text:{stripEmoji:stripGameEmoji}};
+})();
+// ===== END GAME UI EMOJI FILTER =====
+
+
+// ===== MUNICIPAL TREASURY RELIEF: recoverable aid instead of a soft-lock =====
+(()=>{
+ const TREASURY_RELIEF_CONFIG=GAME_CONFIG.economy.treasuryRescue;
+ function ensureTreasuryRelief(){
+  if(!state)return null;
+  state.treasuryRelief=state.treasuryRelief&&typeof state.treasuryRelief==='object'?state.treasuryRelief:{};
+  const relief=state.treasuryRelief;
+  relief.lastGrantDay=Number(relief.lastGrantDay)||0;relief.grants=Number(relief.grants)||0;relief.totalReceived=Number(relief.totalReceived)||0;relief.debt=Number(relief.debt)||0;relief.totalRepaid=Number(relief.totalRepaid)||0;
+  return relief;
+ }
+ function processTreasuryRelief(){
+  const relief=ensureTreasuryRelief();if(!relief||Number(state.population)<=0)return {action:'none',balance:Number(state.coins)||0,debt:relief?.debt||0};
+  const day=Number(state.day)||1,balance=Number(state.coins)||0;
+  if(balance<=TREASURY_RELIEF_CONFIG.minimumBalance&&(!relief.lastGrantDay||day-relief.lastGrantDay>=TREASURY_RELIEF_CONFIG.cooldownDays)){
+   state.coins=balance+TREASURY_RELIEF_CONFIG.grant;relief.lastGrantDay=day;relief.grants++;relief.totalReceived+=TREASURY_RELIEF_CONFIG.grant;relief.debt+=TREASURY_RELIEF_CONFIG.grant;
+   notify(`صندوق إنقاذ البلدية قدّم ${TREASURY_RELIEF_CONFIG.grant} عملة لتستعيد المدينة نشاطها. المبلغ مسجل كمساعدة مستحقة.`);
+   updateStats();save();return {action:'grant',amount:TREASURY_RELIEF_CONFIG.grant,balance:state.coins,debt:relief.debt};
+  }
+  if(relief.debt>0&&balance>TREASURY_RELIEF_CONFIG.repayThreshold){
+   const surplus=Math.max(0,balance-TREASURY_RELIEF_CONFIG.reserveAfterRepayment),repayment=Math.min(relief.debt,TREASURY_RELIEF_CONFIG.maxDailyRepayment,Math.floor(surplus*TREASURY_RELIEF_CONFIG.repayRate));
+   if(repayment>0){state.coins-=repayment;relief.debt-=repayment;relief.totalRepaid+=repayment;updateStats();save();return {action:'repay',amount:repayment,balance:state.coins,debt:relief.debt};}
+  }
+  return {action:'none',balance,debt:relief.debt};
+ }
+ const originalDayTick=dayTick;
+ dayTick=function(){originalDayTick();processTreasuryRelief();};
+ const originalUpdateInfo=updateInfo;
+ updateInfo=function(building){originalUpdateInfo(building);if(building?.type!=='hq')return;const relief=ensureTreasuryRelief();if(!relief)return;$('info-body').insertAdjacentHTML('beforeend',`<div class="info-row"><span>مساعدات صندوق الإنقاذ</span><b>${moneyFmt(relief.totalReceived)} عملة</b></div><div class="info-row"><span>المتبقي للصندوق</span><b>${moneyFmt(relief.debt)} عملة</b></div><div class="info-row"><span>عدد مرات الدعم</span><b>${relief.grants}</b></div><p style="font-size:11px;color:#718477">يُقدم الصندوق دعمًا عند اقتراب الخزينة من الصفر، ثم يُسدد جزء من المساعدة تدريجيًا عندما يتحسن الرصيد، مع الحفاظ على احتياطي تشغيل.</p>`);};
+ if(state)ensureTreasuryRelief();
+ window.__mad={...(window.__mad||{}),config:GAME_CONFIG,economy:{treasuryRelief:processTreasuryRelief,ensureTreasuryRelief,config:TREASURY_RELIEF_CONFIG}};
+})();
+// ===== END MUNICIPAL TREASURY RELIEF =====
+
 </script>
 </body></html>
